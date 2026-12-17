@@ -8,6 +8,7 @@ from modules.campaign_manager import (new_campaign, add_mission, add_link, valid
     save_campaign, load_campaign, export_campaign_brief)
 from ui.mission_editor_studio_dialog import MissionEditorStudioDialog
 from ui.campaign_flow_dialog import CampaignFlowDialog
+from ui.campaign_map_overview_dialog import CampaignMapOverviewDialog
 
 class CampaignEditorDialog(QDialog):
     def __init__(self, parent=None, suggested_folder=None):
@@ -68,6 +69,9 @@ class CampaignEditorDialog(QDialog):
         flow_button = QPushButton("View Campaign Flowchart…")
         flow_button.clicked.connect(self._show_flowchart)
         root.addWidget(flow_button)
+        map_overview = QPushButton("Campaign Mission Map Overview…")
+        map_overview.clicked.connect(self._show_map_overview)
+        root.addWidget(map_overview)
         branch = QHBoxLayout()
         self.source = QComboBox()
         self.target = QComboBox()
@@ -106,6 +110,14 @@ class CampaignEditorDialog(QDialog):
             return
         CampaignFlowDialog(self.data, self).exec()
         self._refresh()
+
+    def _show_map_overview(self):
+        self._sync_meta()
+        issues = validate_campaign(self.data)
+        if issues:
+            QMessageBox.warning(self, "Cannot audit campaign maps", "\\n".join(issues))
+            return
+        CampaignMapOverviewDialog(self.data, self).exec()
 
     def _sync_meta(self):
         self.data["title"] = self.title.text().strip() or "Untitled Campaign"
