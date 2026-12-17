@@ -1,7 +1,7 @@
 """GUI for linking campaign missions to locally catalogued assets."""
 from pathlib import Path
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QListWidget,
+    QDialog, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QListWidget,
     QListWidgetItem, QFileDialog, QMessageBox, QSplitter
 )
 from modules.mission_designer import load_design
@@ -44,7 +44,7 @@ class MissionAssetWorkspaceDialog(QDialog):
         root.addLayout(actions)
         splitter = QSplitter()
         left = QVBoxLayout()
-        left_box = __import__("PySide6.QtWidgets", fromlist=["QWidget"]).QWidget()
+        left_box = QWidget()
         left_box.setLayout(left)
         left.addWidget(QLabel("MISSIONS"))
         self.missions = QListWidget()
