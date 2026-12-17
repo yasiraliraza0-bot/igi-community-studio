@@ -2,12 +2,12 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.10.0 — Mission Asset Workspace  
+> **Current release:** 0.11.0 — Asset Library & Collections  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
 
-## Features in 0.10.0
+## Features in 0.11.0
 
 ### Workspace and interface
 - Redesigned dark desktop UI with a dashboard, metric cards and quick-tool launcher.
@@ -111,7 +111,7 @@ igi-community-studio/
 - [x] 0.6.0 — SHA-256 integrity manifests, verification and string export.
 - [x] 0.7.0 — Asset Browser and media catalog.
 - [x] 0.8.0 — Mod Project Builder, project validation and safe ZIP packaging.
-- [x] 0.9.0 — Mission & Campaign Designer with JSON save/load and Markdown export.\n- [x] 0.10.0 — Mission Asset Workspace with per-mission asset references and exportable plans.
+- [x] 0.9.0 — Mission & Campaign Designer with JSON save/load and Markdown export.\n- [x] 0.10.0 — Mission Asset Workspace with per-mission asset references and exportable plans.\n- [x] 0.11.0 — Asset Library with tags, notes, search, named collections and CSV export.
 - [ ] Later — Format research, richer preview workflows and mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
