@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QSplitter, QHeaderView, QAbstractItemView
 )
 
-from modules.igi2_converter_bridge import find_igi2conv, export_mef
+from modules.igi2_converter_bridge import find_igi2conv, export_mef, is_environment_model
 
 
 class NativeAssetWorkbenchDialog(QDialog):
@@ -27,7 +27,7 @@ class NativeAssetWorkbenchDialog(QDialog):
 
     def _build_ui(self):
         root = QVBoxLayout(self)
-        heading = QLabel("NATIVE MODEL ASSETS  /  MEF → OBJ")
+        heading = QLabel("ENVIRONMENT ASSETS  /  MEF → OBJ")
         heading.setObjectName("PageTitle")
         root.addWidget(heading)
 
@@ -122,7 +122,7 @@ class NativeAssetWorkbenchDialog(QDialog):
             return
         self.models = []
         for path in self.game_root.rglob("*"):
-            if path.is_file() and path.suffix.casefold() in {".mef", ".mex"}:
+            if path.is_file() and path.suffix.casefold() in {".mef", ".mex"} and is_environment_model(path):
                 try:
                     size = path.stat().st_size
                 except OSError:
@@ -137,7 +137,7 @@ class NativeAssetWorkbenchDialog(QDialog):
             item.setData(0, Qt.ItemDataRole.UserRole, str(path))
             self.table.addTopLevelItem(item)
         suffix = " (limit reached)" if len(self.models) >= self.MAX_MODELS else ""
-        self.status.setText(f"Found {len(self.models)} model files{suffix} • Source files were not modified")
+        self.status.setText(f"Found {len(self.models)} environment model files{suffix} • Source files were not modified")
         self.log.appendPlainText(f"Scanned: {self.game_root} — {len(self.models)} MEF/MEX files{suffix}")
 
     def show_selection(self):
