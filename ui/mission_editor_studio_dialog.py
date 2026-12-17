@@ -5,8 +5,8 @@ from PySide6.QtGui import QBrush, QColor, QPen, QPainter
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QLabel,
     QPushButton, QLineEdit, QComboBox, QTextEdit, QListWidget, QListWidgetItem,
     QGraphicsView, QGraphicsScene, QGraphicsRectItem, QGraphicsTextItem, QFileDialog,
-    QMessageBox, QSplitter, QWidget, QInputDialog)
-from modules.mission_map import new_map, add_zone, add_connection, validate_map, save_map, load_map, export_map_svg, ZONE_TYPES
+    QMessageBox, QSplitter, QWidget, QInputDialog, QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView)
+from modules.mission_map import new_map, add_zone, add_connection, add_objective, create_template, validate_map, save_map, load_map, export_map_svg, export_objectives_csv, export_mission_brief, ZONE_TYPES
 
 class ZoneItem(QGraphicsRectItem):
     def __init__(self, zone, changed):
@@ -90,7 +90,7 @@ class MissionEditorStudioDialog(QDialog):
         split.addWidget(left); split.addWidget(right); split.setSizes([330, 850])
         root.addWidget(split, 1)
         actions = QHBoxLayout()
-        for label, fn in (("New Map", self._new), ("Open JSON…", self._open), ("Save JSON…", self._save), ("Export SVG…", self._svg), ("Validate", self._validate)):
+        for label, fn in (("New Map", self._new), ("Templates…", self._templates), ("Objectives…", self._objectives), ("Open JSON…", self._open), ("Save JSON…", self._save), ("Export SVG…", self._svg), ("Mission Brief…", self._brief), ("Validate", self._validate)):
             b = QPushButton(label); b.clicked.connect(fn); actions.addWidget(b)
         root.addLayout(actions)
         self.status = QLabel("Add zones, drag them on the canvas, then connect related areas.")
@@ -151,6 +151,8 @@ class MissionEditorStudioDialog(QDialog):
         if not zid: return
         self.data["zones"]=[z for z in self.data["zones"] if z["id"]!=zid]
         self.data["connections"]=[e for e in self.data["connections"] if zid not in (e["from"],e["to"])]
+        for objective in self.data.get("objectives", []):
+            if objective.get("zone_id") == zid: objective["zone_id"] = ""
         self._refresh(); self.status.setText("Zone and its connections removed from this design.")
     def _apply_zone(self):
         zid=self._selected_id()
@@ -167,6 +169,29 @@ class MissionEditorStudioDialog(QDialog):
             add_connection(self.data,self.from_zone.currentData(),self.to_zone.currentData(),self.edge_label.text())
             self._refresh(); self.status.setText("Connection added.")
         except ValueError as exc: QMessageBox.warning(self,"Cannot connect zones",str(exc))
+
+    def _templates(self):
+        choice, ok = QInputDialog.getItem(self, "Mission templates", "Choose a starter layout:", ["Linear", "Branching", "Exploration"], 0, False)
+        if not ok: return
+        if self.data.get("zones") or self.data.get("objectives"):
+            answer = QMessageBox.question(self, "Replace current map", "Load a template and replace the current unsaved map?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            if answer != QMessageBox.StandardButton.Yes: return
+        self.data = create_template(choice)
+        self._refresh()
+        self.status.setText(f"{choice} template loaded. Customize the zones and connections.")
+
+    def _objectives(self):
+        MissionObjectivesDialog(self.data, self).exec()
+        self.status.setText(f"Mission objectives: {len(self.data.get('objectives', []))}")
+
+    def _brief(self):
+        self.data["title"] = self.title.text().strip() or "Untitled Mission Map"
+        path, _ = QFileDialog.getSaveFileName(self, "Export mission brief", str(self.suggested_folder / "mission_brief.md"), "Markdown files (*.md)")
+        if not path: return
+        if not path.lower().endswith(".md"): path += ".md"
+        try: self.status.setText("Brief exported: " + export_mission_brief(self.data, path))
+        except (OSError, ValueError) as exc: QMessageBox.critical(self, "Brief export failed", str(exc))
+
     def _new(self):
         self.data=new_map(); self._refresh(); self.status.setText("New blank mission map.")
     def _open(self):
@@ -196,3 +221,108 @@ class MissionEditorStudioDialog(QDialog):
         else:
             QMessageBox.information(self,"Validation","Mission map is valid.")
             self.status.setText(f'Valid map • {len(self.data["zones"])} zones • {len(self.data["connections"])} connections')
+
+class MissionObjectivesDialog(QDialog):
+    def __init__(self, data, parent=None):
+        super().__init__(parent)
+        self.data = data
+        self.setWindowTitle("Mission Objectives")
+        self.resize(900, 600)
+        root = QVBoxLayout(self)
+        root.addWidget(QLabel("OBJECTIVE TRACKER  •  DEFINE HIGH-LEVEL MISSION GOALS"))
+        self.table = QTableWidget(0, 6)
+        self.table.setHorizontalHeaderLabels(["ID", "Objective", "Category", "Priority", "Status", "Zone"])
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.itemSelectionChanged.connect(self._select)
+        root.addWidget(self.table, 1)
+        form = QFormLayout()
+        self.title = QLineEdit()
+        self.category = QComboBox(); self.category.addItems(["Primary", "Secondary", "Optional", "Narrative"])
+        self.priority = QComboBox(); self.priority.addItems(["Low", "Normal", "High"])
+        self.status = QComboBox(); self.status.addItems(["Planned", "In Design", "Ready", "Done"])
+        self.zone = QComboBox()
+        self.notes = QTextEdit(); self.notes.setMaximumHeight(70)
+        form.addRow("Objective title", self.title)
+        form.addRow("Category", self.category)
+        form.addRow("Priority", self.priority)
+        form.addRow("Status", self.status)
+        form.addRow("Linked zone", self.zone)
+        form.addRow("Notes", self.notes)
+        root.addLayout(form)
+        buttons = QHBoxLayout()
+        for label, fn in (("Add", self._add), ("Update Selected", self._update), ("Remove Selected", self._remove), ("Export CSV…", self._csv)):
+            button = QPushButton(label); button.clicked.connect(fn); buttons.addWidget(button)
+        root.addLayout(buttons)
+        self._refresh()
+
+    def _refresh(self, selected_id=None):
+        self.table.setRowCount(0)
+        zones = {z["id"]: z["name"] for z in self.data["zones"]}
+        for obj in self.data.get("objectives", []):
+            row = self.table.rowCount(); self.table.insertRow(row)
+            values = [obj["id"], obj["title"], obj["category"], obj["priority"], obj["status"], zones.get(obj.get("zone_id", ""), "Unassigned")]
+            for col, value in enumerate(values):
+                self.table.setItem(row, col, QTableWidgetItem(str(value)))
+            self.table.item(row, 0).setData(Qt.ItemDataRole.UserRole, obj["id"])
+        self.zone.clear(); self.zone.addItem("Unassigned", "")
+        for z in self.data["zones"]: self.zone.addItem(z["name"], z["id"])
+        if selected_id:
+            for row in range(self.table.rowCount()):
+                if self.table.item(row, 0).data(Qt.ItemDataRole.UserRole) == selected_id:
+                    self.table.selectRow(row); break
+
+    def _selected(self):
+        row = self.table.currentRow()
+        if row < 0: return None
+        oid = self.table.item(row, 0).data(Qt.ItemDataRole.UserRole)
+        return next((o for o in self.data.get("objectives", []) if o["id"] == oid), None)
+
+    def _select(self):
+        obj = self._selected()
+        if not obj: return
+        self.title.setText(obj["title"])
+        self.category.setCurrentText(obj["category"])
+        self.priority.setCurrentText(obj["priority"])
+        self.status.setCurrentText(obj["status"])
+        self.zone.setCurrentIndex(max(0, self.zone.findData(obj.get("zone_id", ""))))
+        self.notes.setPlainText(obj.get("notes", ""))
+
+    def _values(self):
+        return (self.title.text().strip(), self.category.currentText(), self.priority.currentText(),
+                self.status.currentText(), self.zone.currentData())
+
+    def _add(self):
+        try:
+            oid = add_objective(self.data, *self._values())
+            self.data["objectives"][-1]["notes"] = self.notes.toPlainText()[:1000]
+            self._refresh(oid)
+        except ValueError as exc: QMessageBox.warning(self, "Cannot add objective", str(exc))
+
+    def _update(self):
+        obj = self._selected()
+        if not obj:
+            QMessageBox.information(self, "Select an objective", "Choose an objective row first."); return
+        title, category, priority, status, zone_id = self._values()
+        if not title or len(title) > 160:
+            QMessageBox.warning(self, "Invalid title", "Objective title must contain 1–160 characters."); return
+        obj.update({"title": title, "category": category, "priority": priority, "status": status,
+                    "zone_id": zone_id or "", "notes": self.notes.toPlainText()[:1000]})
+        issues = validate_map(self.data)
+        if issues:
+            QMessageBox.warning(self, "Invalid objective", "\n".join(issues)); return
+        self._refresh(obj["id"])
+
+    def _remove(self):
+        obj = self._selected()
+        if not obj: return
+        self.data["objectives"].remove(obj)
+        self._refresh()
+
+    def _csv(self):
+        path, _ = QFileDialog.getSaveFileName(self, "Export objectives", "mission_objectives.csv", "CSV files (*.csv)")
+        if not path: return
+        if not path.lower().endswith(".csv"): path += ".csv"
+        try: QMessageBox.information(self, "Export complete", "Saved: " + export_objectives_csv(self.data, path))
+        except (OSError, ValueError) as exc: QMessageBox.critical(self, "Export failed", str(exc))
