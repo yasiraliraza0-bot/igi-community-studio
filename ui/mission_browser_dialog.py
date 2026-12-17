@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QMessageBox, QWidget
 )
 
-from modules.mission_library import discover_missions
+from modules.mission_library import DEFAULT_GAME_ROOT, discover_missions
 from ui.qsc_source_viewer_dialog import QscSourceViewerDialog
 
 
@@ -17,9 +17,19 @@ class MissionBrowserDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("IGI Community Studio — Mission Library")
         self.resize(1120, 720)
-        self.root_path = None
+        self.root_path = DEFAULT_GAME_ROOT
         self.missions = []
         self._build_ui()
+        self.path_label.setText(str(self.root_path))
+        if self.root_path.is_dir():
+            self.refresh()
+        else:
+            self.details.setPlainText(
+                "DEFAULT GAME LOCATION\n"
+                f"{self.root_path}\n\n"
+                "This location is configured for automatic scanning. "
+                "If the game is installed elsewhere on this PC, use SELECT GAME / MISSIONS FOLDER."
+            )
 
     def _build_ui(self):
         layout = QVBoxLayout(self)
