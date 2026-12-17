@@ -20,10 +20,11 @@ from modules.checksum_manifest import create_manifest, verify_manifest
 from modules.asset_catalog import scan_assets
 from ui.mod_project_dialog import ModProjectDialog
 from ui.mission_designer_dialog import MissionDesignerDialog
+from ui.mission_asset_workspace_dialog import MissionAssetWorkspaceDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.9.0"
+APP_VERSION = "0.10.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
@@ -71,6 +72,7 @@ class MainWindow(QMainWindow):
         self._action(tools_menu, "Asset Browser…", self.show_asset_browser)
         self._action(tools_menu, "Mod Project Builder…", self.show_mod_project_builder)
         self._action(tools_menu, "Mission & Campaign Designer…", self.show_mission_designer)
+        self._action(tools_menu, "Mission Asset Workspace…", self.show_mission_asset_workspace)
 
         help_menu = self.menuBar().addMenu("&Help")
         self._action(help_menu, "Keyboard shortcuts", self.show_shortcuts)
@@ -102,6 +104,7 @@ class MainWindow(QMainWindow):
             ("▧  Asset Browser", self.show_asset_browser),
             ("＋  Mod Project", self.show_mod_project_builder),
             ("✎  Mission Designer", self.show_mission_designer),
+            ("▧  Mission Assets", self.show_mission_asset_workspace),
         ):
             action = QAction(label, self)
             action.triggered.connect(callback)
@@ -272,6 +275,7 @@ class MainWindow(QMainWindow):
             ("09", "Asset Browser", "Catalog images, textures, audio and 3D model files.", self.show_asset_browser),
             ("10", "Mod Project Builder", "Create, validate and package a clean mod workspace.", self.show_mod_project_builder),
             ("11", "Mission & Campaign Designer", "Plan mission order, objectives and story beats.", self.show_mission_designer),
+            ("12", "Mission Asset Workspace", "Assign local models, textures, images and audio to campaign missions.", self.show_mission_asset_workspace),
         ]
         for index, (number, name, desc, callback) in enumerate(quick_tools):
             tile = QFrame()
@@ -1033,6 +1037,10 @@ class MainWindow(QMainWindow):
     def show_mission_designer(self):
         suggested = str(self.game_directory / "designs") if self.game_directory else None
         MissionDesignerDialog(self, suggested_folder=suggested).exec()
+
+    def show_mission_asset_workspace(self):
+        suggested = str(self.game_directory) if self.game_directory else None
+        MissionAssetWorkspaceDialog(self, suggested_root=suggested).exec()
 
     # ---------- Drag/drop, help ----------
     def dragEnterEvent(self, event):
