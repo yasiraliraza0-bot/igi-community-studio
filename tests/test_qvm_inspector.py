@@ -102,3 +102,28 @@ def test_integrity_manifest_rejects_unsupported_format(tmp_path: Path):
     manifest.write_text(json.dumps({"format": "other", "version": 1, "entries": []}))
     with pytest.raises(ValueError):
         verify_manifest(manifest)
+
+
+def test_asset_catalog_classifies_media_types():
+    from modules.asset_catalog import classify_asset
+    assert classify_asset("wall.dds") == "texture"
+    assert classify_asset("menu.png") == "image"
+    assert classify_asset("theme.ogg") == "audio"
+    assert classify_asset("vehicle.glb") == "model"
+    assert classify_asset("unknown.qvm") is None
+
+
+def test_asset_catalog_scans_without_modifying_files(tmp_path: Path):
+    from modules.asset_catalog import scan_assets
+    (tmp_path / "textures").mkdir()
+    image = tmp_path / "textures" / "wall.png"
+    audio = tmp_path / "music.ogg"
+    ignored = tmp_path / "script.qvm"
+    image.write_bytes(b"fake image data")
+    audio.write_bytes(b"fake audio data")
+    ignored.write_bytes(b"binary data")
+    result = scan_assets(tmp_path)
+    assert result["count"] == 2
+    assert {item["category"] for item in result["assets"]} == {"image", "audio"}
+    assert image.read_bytes() == b"fake image data"
+    assert ignored.exists()
