@@ -2,12 +2,12 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.12.0 — Mod Packaging Studio  
+> **Current release:** 0.13.0 — Mission Flow Designer  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
 
-## Features in 0.12.0
+## Features in 0.13.0
 
 ### Workspace and interface
 - Redesigned dark desktop UI with a dashboard, metric cards and quick-tool launcher.
@@ -35,7 +35,8 @@ This project is not affiliated with, endorsed by, or sponsored by the owners of 
 - Asset Browser catalogs common image, texture, audio and 3D model extensions (up to 5,000 assets per scan).
 - Mod Project Builder creates structured mod workspaces with project metadata, documentation and dedicated asset/source folders.
 - Project validation checks metadata and required folders; ZIP export packages only files inside the selected project.
-- Mission & Campaign Designer builds fictional mission briefs, campaign order, objectives and story beats.
+- Mission & Campaign Designer builds fictional mission briefs, campaign order, objectives, story beats and conditional mission branches.
+- Export campaign branching as Mermaid flowcharts (.mmd) or include branch links in Markdown briefs.
 - Design documents can be saved as JSON, reopened for editing and exported as Markdown. This does not compile proprietary game mission files.\n
 - Mission Asset Workspace links a saved campaign design to a local asset folder.
 - Assign catalogued models, textures, images and audio references to individual missions.
@@ -117,6 +118,7 @@ igi-community-studio/
 - [x] 0.8.0 — Mod Project Builder, project validation and safe ZIP packaging.
 - [x] 0.9.0 — Mission & Campaign Designer with JSON save/load and Markdown export.\n- [x] 0.10.0 — Mission Asset Workspace with per-mission asset references and exportable plans.\n- [x] 0.11.0 — Asset Library with tags, notes, search, named collections and CSV export.
 - [x] 0.12.0 — Mod Packaging Studio with manifests, dependency declarations, file integrity checks and ZIP export.
+- [x] 0.13.0 — Mission Flow Designer with conditional branches, reference validation and Mermaid flowchart export.
 - [ ] Later — Format research, richer preview workflows and mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
