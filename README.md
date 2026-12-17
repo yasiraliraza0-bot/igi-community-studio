@@ -2,12 +2,12 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.13.0 — Mission Flow Designer  
+> **Current release:** 0.14.0 — Community Mod Hub  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
 
-## Features in 0.13.0
+## Features in 0.14.0
 
 ### Workspace and interface
 - Redesigned dark desktop UI with a dashboard, metric cards and quick-tool launcher.
@@ -43,6 +43,9 @@ This project is not affiliated with, endorsed by, or sponsored by the owners of 
 - Save the mission-to-asset map as JSON, reopen it later and export a Markdown asset plan.
 - Asset assignments are stored as relative paths; the workspace does not copy, convert or modify source assets.
 - Asset Library stores tags, notes and named collections for reusable local asset research.
+- Community Mod Hub stores local mod profiles with version, author, target, category, tags, description, homepage and project-folder references.
+- Search and filter profiles; track Planned, Testing, Installed and Archived status; mark favorites.
+- Import and merge JSON catalogs, save catalogs and export CSV. This is a local/offline catalog, not a hosted global directory.
 - Mod Packaging Studio builds generic JSON release manifests with file sizes and SHA-256 fingerprints.
 - Declares mod dependencies, validates missing/changed files and exports a ZIP containing the manifest and project files.
 - Package output is generic community packaging only; it does not compile proprietary IGI formats.
@@ -119,6 +122,7 @@ igi-community-studio/
 - [x] 0.9.0 — Mission & Campaign Designer with JSON save/load and Markdown export.\n- [x] 0.10.0 — Mission Asset Workspace with per-mission asset references and exportable plans.\n- [x] 0.11.0 — Asset Library with tags, notes, search, named collections and CSV export.
 - [x] 0.12.0 — Mod Packaging Studio with manifests, dependency declarations, file integrity checks and ZIP export.
 - [x] 0.13.0 — Mission Flow Designer with conditional branches, reference validation and Mermaid flowchart export.
+- [x] 0.14.0 — Community Mod Hub with searchable local profiles, filters, favorites, status tracking and JSON/CSV exchange.
 - [ ] Later — Format research, richer preview workflows and mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
