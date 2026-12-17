@@ -11,7 +11,7 @@ This project is not affiliated with, endorsed by, or sponsored by the owners of 
 
 ### QSC Source Inspector
 - Open readable `objects.qsc` or `mission.qsc` files directly from a selected mission in Mission Library.
-- View source text in a read-only editor with lightweight visual highlighting and find-next search.
+- View source text in a read-only editor with line numbers, lightweight visual highlighting and find-next search.
 - Display detected text encoding, file size, line count and SHA-256.
 - Limit source previews to 2 MiB to keep memory use predictable on older PCs.
 - Original mission files are never modified.
