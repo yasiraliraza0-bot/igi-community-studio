@@ -23,10 +23,11 @@ from ui.mission_designer_dialog import MissionDesignerDialog
 from ui.mission_asset_workspace_dialog import MissionAssetWorkspaceDialog
 from ui.asset_library_dialog import AssetLibraryDialog
 from ui.mod_packaging_dialog import ModPackagingDialog
+from ui.mod_catalog_dialog import ModCatalogDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.13.0"
+APP_VERSION = "0.14.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
@@ -77,6 +78,7 @@ class MainWindow(QMainWindow):
         self._action(tools_menu, "Mission Asset Workspace…", self.show_mission_asset_workspace)
         self._action(tools_menu, "Asset Library & Collections…", self.show_asset_library)
         self._action(tools_menu, "Mod Packaging Studio…", self.show_mod_packaging)
+        self._action(tools_menu, "Community Mod Hub…", self.show_mod_catalog)
 
         help_menu = self.menuBar().addMenu("&Help")
         self._action(help_menu, "Keyboard shortcuts", self.show_shortcuts)
@@ -111,6 +113,7 @@ class MainWindow(QMainWindow):
             ("▧  Mission Assets", self.show_mission_asset_workspace),
             ("▦  Asset Library", self.show_asset_library),
             ("▣  Package Mod", self.show_mod_packaging),
+            ("▤  Mod Hub", self.show_mod_catalog),
         ):
             action = QAction(label, self)
             action.triggered.connect(callback)
@@ -284,6 +287,7 @@ class MainWindow(QMainWindow):
             ("12", "Mission Asset Workspace", "Assign local models, textures, images and audio to campaign missions.", self.show_mission_asset_workspace),
             ("13", "Asset Library & Collections", "Tag assets, add notes, search resources and build reusable collections.", self.show_asset_library),
             ("14", "Mod Packaging Studio", "Build release manifests, track dependencies, validate files and export ZIP packages.", self.show_mod_packaging),
+            ("15", "Community Mod Hub", "Create searchable local mod profiles, favorites, status tracking and catalog exports.", self.show_mod_catalog),
         ]
         for index, (number, name, desc, callback) in enumerate(quick_tools):
             tile = QFrame()
@@ -1057,6 +1061,9 @@ class MainWindow(QMainWindow):
     def show_mod_packaging(self):
         suggested = str(self.game_directory) if self.game_directory else None
         ModPackagingDialog(self, suggested_folder=suggested).exec()
+
+    def show_mod_catalog(self):
+        ModCatalogDialog(self).exec()
 
     # ---------- Drag/drop, help ----------
     def dragEnterEvent(self, event):
