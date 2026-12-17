@@ -2,19 +2,22 @@
 
 An independent, open-source desktop toolkit for exploring and creating community content for Project IGI 2.
 
-> **Status:** Early development — version 0.1.0  
+> **Status:** Early development — version 0.2.0  
 > **Current focus:** Safe, read-only file exploration and binary inspection.
 
 IGI Community Studio is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. This repository contains original tooling only; it does not distribute game assets or copyrighted game data.
 
-## Features in 0.1.0
+## Features in 0.2.0
 
 - Dark desktop interface built with PySide6.
-- Select a local game installation folder.
-- Browse its files using a read-only filesystem view.
-- Inspect any selected file's size, SHA-256 digest, hexadecimal header, and printable text preview.
-- QVM files can be inspected as binary data without assuming an undocumented format.
-- The application does not modify, replace, or delete game files.
+- Select a local game installation folder and browse files.
+- Read-only inspection showing file size and SHA-256 digest.
+- Hexadecimal preview with printable text.
+- Generic printable ASCII string extraction with byte offsets.
+- Separate Overview, Hex + Text, and Strings tabs.
+- No patching, replacing, or deleting original game files.
+
+**Important:** String extraction is generic binary analysis. It is not QVM decompilation or verified decoding of the undocumented QVM format.
 
 ## Requirements
 
@@ -69,7 +72,7 @@ igi-community-studio/
 ## Roadmap
 
 - [x] 0.1.0 — Desktop shell, game-folder browser, read-only binary inspection.
-- [ ] 0.2.0 — Improved hex viewer, file metadata, safe export of inspection reports.
+- [x] 0.2.0 — Hex/text preview and generic printable-string extraction.
 - [ ] 0.3.0 — Documented script-format research and editor foundations.
 - [ ] 0.4.0 — Asset catalog and preview support for verified formats.
 - [ ] 0.5.0 — Mission and campaign authoring research/prototypes.
