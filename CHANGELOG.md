@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.22.0 — Visual Mission Map Preview
+
+- Added a read-only visual preview for a selected campaign mission's linked map.
+- Added a zone layout with map connections and connection labels.
+- Added an objectives table showing title, category and status.
+- Added clear Ready, Missing, Invalid and Not linked preview states.
+- Added preview loading and validation helpers with tests for valid, missing, unlinked and invalid files.
+- The preview never writes to the linked mission map or original game files.
+
 ## 0.21.0 — Campaign Mission Map Overview
 
 - Added a read-only campaign-wide report for linked mission design maps.
