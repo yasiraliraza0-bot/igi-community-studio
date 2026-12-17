@@ -24,11 +24,6 @@ QLineEdit, QPlainTextEdit, QTreeView, QTreeWidget, QListWidget, QTableWidget {
 QLineEdit:focus, QPlainTextEdit:focus { border-color: #a3b18a; }
 QTreeView::item, QTreeWidget::item { padding: 3px 2px; }
 QTreeView::item:selected, QTreeWidget::item:selected { background: #4c5844; color: #ffffff; }
-QTreeWidget::branch { background: #1e221b; }
-QTreeWidget::branch:has-siblings:!adjoins-item { border-image: none; }
-QTreeWidget::branch:has-siblings:adjoins-item { border-image: none; }
-QTreeWidget::branch:closed:has-children { image: none; }
-QTreeWidget::branch:open:has-children { image: none; }
 QListWidget::item { padding: 5px 5px; border-bottom: 1px solid #2e3529; }
 QListWidget::item:selected { background: #4c5844; color: #ffffff; }
 QHeaderView::section { background: #282e24; color: #c4ceb7; padding: 5px; border: 0; border-right: 1px solid #4c5844; }
