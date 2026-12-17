@@ -10,7 +10,7 @@ This project is not affiliated with, endorsed by, or sponsored by the owners of 
 ## New in 0.33.0
 
 ### Automatic IGI 2 Installation Detection
-- Mission Library now starts with the configured local game path: `C:\\MagiPacks\\Project IGI 2 - Covert Strike`.
+- Mission Library now starts with the configured local game path: `C:\MagiPacks\Project IGI 2 - Covert Strike`.
 - Automatically scans the installation when the configured folder exists.
 - Keeps manual folder selection available if the game is moved or installed elsewhere.
 - The scan remains read-only; compiled mission data is not decoded by this update.
