@@ -24,10 +24,11 @@ from ui.mission_asset_workspace_dialog import MissionAssetWorkspaceDialog
 from ui.asset_library_dialog import AssetLibraryDialog
 from ui.mod_packaging_dialog import ModPackagingDialog
 from ui.mod_catalog_dialog import ModCatalogDialog
+from ui.mission_editor_studio_dialog import MissionEditorStudioDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.14.0"
+APP_VERSION = "0.15.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
@@ -75,6 +76,7 @@ class MainWindow(QMainWindow):
         self._action(tools_menu, "Asset Browser…", self.show_asset_browser)
         self._action(tools_menu, "Mod Project Builder…", self.show_mod_project_builder)
         self._action(tools_menu, "Mission & Campaign Designer…", self.show_mission_designer)
+        self._action(tools_menu, "Mission Editor Studio…", self.show_mission_editor_studio)
         self._action(tools_menu, "Mission Asset Workspace…", self.show_mission_asset_workspace)
         self._action(tools_menu, "Asset Library & Collections…", self.show_asset_library)
         self._action(tools_menu, "Mod Packaging Studio…", self.show_mod_packaging)
@@ -110,6 +112,7 @@ class MainWindow(QMainWindow):
             ("▧  Asset Browser", self.show_asset_browser),
             ("＋  Mod Project", self.show_mod_project_builder),
             ("✎  Mission Designer", self.show_mission_designer),
+            ("▦  Mission Editor", self.show_mission_editor_studio),
             ("▧  Mission Assets", self.show_mission_asset_workspace),
             ("▦  Asset Library", self.show_asset_library),
             ("▣  Package Mod", self.show_mod_packaging),
@@ -288,6 +291,7 @@ class MainWindow(QMainWindow):
             ("13", "Asset Library & Collections", "Tag assets, add notes, search resources and build reusable collections.", self.show_asset_library),
             ("14", "Mod Packaging Studio", "Build release manifests, track dependencies, validate files and export ZIP packages.", self.show_mod_packaging),
             ("15", "Community Mod Hub", "Create searchable local mod profiles, favorites, status tracking and catalog exports.", self.show_mod_catalog),
+            ("16", "Mission Editor Studio", "Arrange mission zones visually, connect areas, validate and export an SVG map.", self.show_mission_editor_studio),
         ]
         for index, (number, name, desc, callback) in enumerate(quick_tools):
             tile = QFrame()
@@ -1049,6 +1053,10 @@ class MainWindow(QMainWindow):
     def show_mission_designer(self):
         suggested = str(self.game_directory / "designs") if self.game_directory else None
         MissionDesignerDialog(self, suggested_folder=suggested).exec()
+
+    def show_mission_editor_studio(self):
+        suggested = str(self.game_directory / "designs") if self.game_directory else None
+        MissionEditorStudioDialog(self, suggested_folder=suggested).exec()
 
     def show_mission_asset_workspace(self):
         suggested = str(self.game_directory) if self.game_directory else None
