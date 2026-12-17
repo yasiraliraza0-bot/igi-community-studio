@@ -36,6 +36,7 @@ class MissionEditorStudioDialog(QDialog):
         self.setWindowTitle("Mission Editor Studio — Visual Planner")
         self.resize(1250, 820)
         self.suggested_folder = Path(suggested_folder or Path.home() / "IGI-Designs")
+        self.current_file = None
         self.data = new_map()
         root = QVBoxLayout(self)
         top = QHBoxLayout()
@@ -192,20 +193,30 @@ class MissionEditorStudioDialog(QDialog):
         try: self.status.setText("Brief exported: " + export_mission_brief(self.data, path))
         except (OSError, ValueError) as exc: QMessageBox.critical(self, "Brief export failed", str(exc))
 
+    def load_from_path(self, path):
+        """Load a campaign-linked mission design without showing another file picker."""
+        self.data = load_map(path)
+        self.current_file = str(Path(path).expanduser().resolve())
+        self._refresh()
+        self.status.setText("Opened: " + self.current_file)
+
     def _new(self):
-        self.data=new_map(); self._refresh(); self.status.setText("New blank mission map.")
+        self.data=new_map(); self.current_file=None; self._refresh(); self.status.setText("New blank mission map.")
     def _open(self):
         path,_=QFileDialog.getOpenFileName(self,"Open mission map",str(self.suggested_folder),"JSON files (*.json)")
         if not path:return
         try:
-            self.data=load_map(path); self._refresh(); self.status.setText("Opened: "+path)
+            self.load_from_path(path)
         except Exception as exc: QMessageBox.critical(self,"Open failed",str(exc))
     def _save(self):
         self.data["title"]=self.title.text().strip() or "Untitled Mission Map"
-        path,_=QFileDialog.getSaveFileName(self,"Save mission map",str(self.suggested_folder/"mission_map.json"),"JSON files (*.json)")
+        default_path = self.current_file or str(self.suggested_folder/"mission_map.json")
+        path,_=QFileDialog.getSaveFileName(self,"Save mission map",default_path,"JSON files (*.json)")
         if not path:return
         if not path.lower().endswith(".json"):path+=".json"
-        try:self.status.setText("Saved: "+save_map(self.data,path))
+        try:
+            self.current_file = str(Path(path).expanduser().resolve())
+            self.status.setText("Saved: "+save_map(self.data,path))
         except (OSError,ValueError) as exc:QMessageBox.critical(self,"Save failed",str(exc))
     def _svg(self):
         self.data["title"]=self.title.text().strip() or "Untitled Mission Map"
