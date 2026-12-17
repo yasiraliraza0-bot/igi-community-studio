@@ -1,3 +1,13 @@
+## 0.28.0 — Tactical VGUI UI Refinement
+
+- Replaced generic typography with installed-font selection for technical headings, body UI and monospace readouts.
+- Added a consistent 16px monoline SVG icon set to the toolbar, module groups, module entries and quick actions.
+- Added search icon and native clear control to module search.
+- Removed the boxed IGI badge and reduced header, toolbar and panel spacing.
+- Replaced the previous landing-page metrics and filler panel with recent analysis and working quick-start actions.
+- Added a bottom status bar with active workspace path, explicit unconfigured game-target state and readiness indicator.
+- Preserved module names, callbacks, and existing tool dialogs.
+
 ## 0.27.0 — IGI Field Workstation
 
 - Replaced the generic workbench shell with an original field-research workstation identity.
