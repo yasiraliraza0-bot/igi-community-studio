@@ -89,6 +89,41 @@ class CampaignNodeItem(QGraphicsRectItem):
         return result
 
 
+
+class CampaignGraphView(QGraphicsView):
+    """Mission cards use left-drag; middle-drag pans the graph."""
+    def __init__(self, scene, parent=None):
+        super().__init__(scene, parent)
+        self._pan_anchor = None
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.MiddleButton:
+            self._pan_anchor = event.position().toPoint()
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if self._pan_anchor is not None:
+            current = event.position().toPoint()
+            delta = current - self._pan_anchor
+            self._pan_anchor = current
+            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - delta.x())
+            self.verticalScrollBar().setValue(self.verticalScrollBar().value() - delta.y())
+            event.accept()
+            return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.MiddleButton and self._pan_anchor is not None:
+            self._pan_anchor = None
+            self.unsetCursor()
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+
 class CampaignFlowDialog(QDialog):
     def __init__(self, campaign, parent=None):
         super().__init__(parent)
@@ -104,11 +139,11 @@ class CampaignFlowDialog(QDialog):
         heading = QLabel("INTERACTIVE CAMPAIGN GRAPH  •  DRAG NODES, SELECT TWO, THEN CONNECT")
         heading.setObjectName("SectionTitle")
         root.addWidget(heading)
-        self.hint = QLabel("Drag mission cards to arrange them. Ctrl-click to select multiple missions.")
+        self.hint = QLabel("Drag mission cards to arrange them. Ctrl-click two cards to connect; middle-drag to pan.")
         self.hint.setObjectName("MetricNote")
         root.addWidget(self.hint)
         self.scene = QGraphicsScene(self)
-        self.view = QGraphicsView(self.scene)
+        self.view = CampaignGraphView(self.scene)
         self.view.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         self.view.setDragMode(QGraphicsView.DragMode.NoDrag)
         self.view.setBackgroundBrush(QBrush(QColor("#111820")))
@@ -245,8 +280,9 @@ class CampaignFlowDialog(QDialog):
         if len(selected) != 2:
             QMessageBox.information(self, "Select two missions", "Ctrl-click exactly two mission cards, then choose Connect Selected.")
             return
-        source, target = selected
-        condition, accepted = QInputDialog.getText(self, "Create campaign branch", "Branch condition:", text="Complete")
+        order = {m["id"]: m.get("order", 0) for m in self.campaign["missions"]}
+        source, target = sorted(selected, key=lambda node: order.get(node.mission_id, 0))
+        condition, accepted = QInputDialog.getText(self, "Create campaign branch", f"Branch condition ({source.mission_id} → {target.mission_id}):", text="Complete")
         if not accepted:
             return
         try:
