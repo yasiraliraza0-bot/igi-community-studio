@@ -2,10 +2,20 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.20.0 — Interactive Campaign Graph  
+> **Current release:** 0.21.0 — Campaign Mission Map Overview  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.21.0
+
+### Campaign Mission Map Overview
+- Audit every mission in a campaign from one read-only table.
+- See linked map status: Ready, Missing, Invalid or Not linked.
+- View each valid map's zone, objective and connection counts.
+- Inspect the linked file path and validation message for each mission.
+- Export the campaign-wide map audit to CSV.
+- The audit reads mission planning JSON only and never modifies linked maps or original game files.
 
 ## New in 0.20.0
 
@@ -128,6 +138,7 @@ igi-community-studio/
 - [x] 0.18.0 — Open, create and edit linked mission maps directly from campaign entries; detect missing references.
 - [x] 0.19.0 — Visual campaign graph with branch arrows, pan/zoom, fit-to-view and SVG export.
 - [x] 0.20.0 — Drag-and-drop mission cards, direct graph connections, graph-based mission creation/removal and saved custom layouts.
+- [x] 0.21.0 — Campaign-wide linked mission map audit, map statistics, validation status and CSV export.
 - [ ] Later — Format research, richer preview workflows and carefully validated mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
