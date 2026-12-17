@@ -2,10 +2,22 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.33.0 — Automatic IGI 2 Installation Detection  
+> **Current release:** 0.34.0 — Native Environment Asset Workbench  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.34.0
+
+### Native Environment Asset Workbench
+- Added a dedicated workbench that scans the configured IGI 2 installation for clearly labelled environment/terrain MEF and MEX assets.
+- Integrates with the separate community IGI2Conv executable; it does not bundle third-party binaries or game assets.
+- Exports supported models to OBJ using the documented `igi2conv mef export INPUT -o OUTPUT` command.
+- Writes converted files to a separate export directory, preserving the installed game files.
+- Detects IGI2Conv beside the game, in common tools folders, or on PATH; manual executable selection is available.
+- Uses argument-list subprocess execution (no shell command construction), a bounded conversion timeout, and checks that the expected output was created.
+
+**Requirements and limits:** Download/build IGI2Conv separately from its upstream project and select `igi2conv.exe`. The workbench currently exports environment-labelled MEF/MEX assets only. It does not decode complete mission containers, reconstruct a full level, edit native map geometry, or write OBJ changes back into MEF. Converter compatibility varies by asset and must be verified on the user's installation. Original files are never overwritten.
 
 ## New in 0.33.0
 
