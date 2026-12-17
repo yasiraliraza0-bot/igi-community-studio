@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QLabel, QLineEdit,
     QTextEdit, QPushButton, QFileDialog, QMessageBox
 )
-from modules.mission_designer import build_design, save_design, load_design, export_markdown
+from modules.mission_designer import build_design, save_design, load_design, export_markdown, export_flowchart
 
 class MissionDesignerDialog(QDialog):
     def __init__(self, parent=None, suggested_folder=None):
@@ -35,7 +35,9 @@ class MissionDesignerDialog(QDialog):
         self.objectives.setPlaceholderText("One high-level gameplay objective per line")
         self.story = QTextEdit()
         self.story.setPlaceholderText("One narrative beat per line")
-        for widget in (self.missions, self.objectives, self.story):
+        self.flow = QTextEdit()
+        self.flow.setPlaceholderText("Source mission | condition | destination mission")
+        for widget in (self.missions, self.objectives, self.story, self.flow):
             widget.setMinimumHeight(75)
         form.addRow("Document / mission title", self.title)
         form.addRow("Campaign", self.campaign)
@@ -44,6 +46,7 @@ class MissionDesignerDialog(QDialog):
         form.addRow("Mission order", self.missions)
         form.addRow("Objectives", self.objectives)
         form.addRow("Story beats", self.story)
+        form.addRow("Branching mission flow", self.flow)
         root.addLayout(form)
         buttons = QHBoxLayout()
         for label, callback, primary in (
@@ -51,6 +54,7 @@ class MissionDesignerDialog(QDialog):
             ("Open JSON…", self._open, False),
             ("Save JSON…", self._save, False),
             ("Export Brief…", self._export, False),
+            ("Export Flowchart…", self._export_flow, False),
         ):
             button = QPushButton(label)
             if primary:
@@ -71,7 +75,7 @@ class MissionDesignerDialog(QDialog):
             self.current_data = build_design(
                 self.title.text(), self.campaign.text(), self.setting.toPlainText(),
                 self.summary.toPlainText(), self.missions.toPlainText(),
-                self.objectives.toPlainText(), self.story.toPlainText()
+                self.objectives.toPlainText(), self.story.toPlainText(), self.flow.toPlainText()
             )
             self.status.setText(
                 f"Design ready • {len(self.current_data['missions'])} missions • "
@@ -95,6 +99,9 @@ class MissionDesignerDialog(QDialog):
             self.missions.setPlainText("\n".join(data.get("missions", [])))
             self.objectives.setPlainText("\n".join(data.get("objectives", [])))
             self.story.setPlainText("\n".join(data.get("story_beats", [])))
+            self.flow.setPlainText("\n".join(
+                f"{link['from']} | {link['condition']} | {link['to']}"
+                for link in data.get("flow", [])))
             self.status.setText("Opened: " + path)
         except (OSError, ValueError, Exception) as exc:
             QMessageBox.critical(self, "Could not open design", str(exc))
@@ -130,3 +137,21 @@ class MissionDesignerDialog(QDialog):
             self.status.setText("Exported: " + saved)
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Export failed", str(exc))
+
+    def _export_flow(self):
+        if self.current_data is None:
+            self._build()
+        if self.current_data is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Export mission flowchart", str(self.suggested_folder / "mission_flow.mmd"),
+            "Mermaid flowchart (*.mmd);;Text files (*.txt)")
+        if not path:
+            return
+        if not path.lower().endswith((".mmd", ".txt")):
+            path += ".mmd"
+        try:
+            saved = export_flowchart(self.current_data, path)
+            self.status.setText("Flowchart exported: " + saved)
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self, "Flowchart export failed", str(exc))
