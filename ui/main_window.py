@@ -1,4 +1,4 @@
-"""Main window for IGI Community Studio 0.12.0 Mod Packaging Studio."""
+"""Main window for IGI Community Studio 0.13.0 Mission Flow Designer."""
 import csv
 import hashlib
 import json
@@ -26,7 +26,7 @@ from ui.mod_packaging_dialog import ModPackagingDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.12.0"
+APP_VERSION = "0.13.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
