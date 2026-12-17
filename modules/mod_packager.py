@@ -13,12 +13,12 @@ MAX_DEPENDENCIES = 100
 
 def _safe_relative(value):
     text = str(value).replace("\\\\", "/")
-    path = PurePosixPath(text)
-    if not text or path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+    parts = text.split("/")
+    if not text or text.startswith("/") or any(part in ("", ".", "..") for part in parts):
         raise ValueError(f"Unsafe relative path: {value}")
-    if path.parts and ":" in path.parts[0]:
+    if parts and ":" in parts[0]:
         raise ValueError(f"Drive-qualified path is not allowed: {value}")
-    return path.as_posix()
+    return PurePosixPath(*parts).as_posix()
 
 def _hash(path):
     digest = hashlib.sha256()
