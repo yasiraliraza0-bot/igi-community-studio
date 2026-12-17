@@ -1,26 +1,27 @@
-"""Main window for IGI Community Studio 0.5.0 Community Workbench."""
+"""Main window for IGI Community Studio 0.7.0 Asset Browser."""
 import csv
 import hashlib
 import json
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QDir, QSettings, QUrl
-from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
+from PySide6.QtGui import QAction, QDesktopServices, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QFileDialog, QTreeView, QFileSystemModel, QTabWidget, QPlainTextEdit,
     QMessageBox, QSplitter, QToolBar, QAbstractItemView, QLineEdit,
     QListWidget, QListWidgetItem, QProgressDialog, QFrame, QGridLayout,
-    QTableWidget, QTableWidgetItem, QHeaderView, QMenu, QApplication
+    QTableWidget, QTableWidgetItem, QHeaderView, QMenu, QApplication, QComboBox
 )
 
 from modules.qvm_inspector import inspect_file, compare_files
 from modules.analysis_history import AnalysisHistory
 from modules.checksum_manifest import create_manifest, verify_manifest
+from modules.asset_catalog import scan_assets
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.6.0"
+APP_VERSION = "0.7.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
@@ -65,6 +66,7 @@ class MainWindow(QMainWindow):
         self._action(tools_menu, "Copy last SHA-256", self.copy_last_hash)
         self._action(tools_menu, "Create integrity manifest…", self.create_integrity_manifest)
         self._action(tools_menu, "Verify integrity manifest…", self.verify_integrity_manifest)
+        self._action(tools_menu, "Asset Browser…", self.show_asset_browser)
 
         help_menu = self.menuBar().addMenu("&Help")
         self._action(help_menu, "Keyboard shortcuts", self.show_shortcuts)
@@ -93,6 +95,7 @@ class MainWindow(QMainWindow):
             ("◷  History", self.show_history),
             ("↓  Export", self.export_report),
             ("✓  Integrity", self.create_integrity_manifest),
+            ("▧  Asset Browser", self.show_asset_browser),
         ):
             action = QAction(label, self)
             action.triggered.connect(callback)
@@ -260,6 +263,7 @@ class MainWindow(QMainWindow):
             ("06", "Research History", "Reopen previous analysis reports at any time.", self.show_history),
             ("07", "Integrity Manifest", "Create a SHA-256 manifest to verify files later.", self.create_integrity_manifest),
             ("08", "Verify Manifest", "Check whether files still match a saved manifest.", self.verify_integrity_manifest),
+            ("09", "Asset Browser", "Catalog images, textures, audio and 3D model files.", self.show_asset_browser),
         ]
         for index, (number, name, desc, callback) in enumerate(quick_tools):
             tile = QFrame()
@@ -575,6 +579,143 @@ class MainWindow(QMainWindow):
             for size, digest, paths in duplicates
         ]
         self.statusBar().showMessage(f"Duplicate scan complete • {len(duplicates)} duplicate groups")
+
+
+    # ---------- Asset browser ----------
+    def show_asset_browser(self):
+        if not self.game_directory or not self.game_directory.is_dir():
+            QMessageBox.information(self, "Choose a workspace", "Choose a workspace folder first.")
+            return
+        if hasattr(self, "asset_page"):
+            self.tabs.setCurrentWidget(self.asset_page)
+            self.refresh_asset_browser()
+            return
+        self.asset_page = QWidget()
+        layout = QVBoxLayout(self.asset_page)
+        heading = QLabel("ASSET BROWSER  /  LOCAL MEDIA CATALOG")
+        heading.setObjectName("SectionTitle")
+        layout.addWidget(heading)
+        controls = QHBoxLayout()
+        self.asset_search = QLineEdit()
+        self.asset_search.setPlaceholderText("Search by filename or relative path…")
+        self.asset_search.textChanged.connect(self._filter_asset_rows)
+        controls.addWidget(self.asset_search, 1)
+        self.asset_type = QComboBox()
+        self.asset_type.addItems(["All assets", "Images", "Textures", "Audio", "3D models"])
+        self.asset_type.currentTextChanged.connect(self._filter_asset_rows)
+        controls.addWidget(self.asset_type)
+        refresh = QPushButton("Scan Workspace")
+        refresh.clicked.connect(self.refresh_asset_browser)
+        controls.addWidget(refresh)
+        layout.addLayout(controls)
+        split = QSplitter(Qt.Orientation.Horizontal)
+        self.asset_table = QTableWidget(0, 4)
+        self.asset_table.setHorizontalHeaderLabels(["File", "Category", "Size", "Relative path"])
+        self.asset_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        self.asset_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.asset_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        self.asset_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        self.asset_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.asset_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.asset_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.asset_table.cellClicked.connect(self._preview_asset_row)
+        split.addWidget(self.asset_table)
+        preview_panel = QFrame()
+        preview_layout = QVBoxLayout(preview_panel)
+        self.asset_preview = QLabel("Select an asset to inspect it.")
+        self.asset_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.asset_preview.setMinimumWidth(240)
+        self.asset_preview.setWordWrap(True)
+        self.asset_preview.setObjectName("Panel")
+        self.asset_details = QPlainTextEdit()
+        self.asset_details.setReadOnly(True)
+        self.asset_details.setMaximumHeight(180)
+        preview_layout.addWidget(self.asset_preview, 1)
+        preview_layout.addWidget(self.asset_details)
+        open_file = QPushButton("Open Selected File")
+        open_file.clicked.connect(self._open_selected_asset)
+        preview_layout.addWidget(open_file)
+        split.addWidget(preview_panel)
+        split.setSizes([700, 300])
+        layout.addWidget(split, 1)
+        self.asset_rows = []
+        self.tabs.addTab(self.asset_page, "Asset Browser")
+        self.tabs.setCurrentWidget(self.asset_page)
+        self.refresh_asset_browser()
+
+    def refresh_asset_browser(self):
+        if not self.game_directory or not hasattr(self, "asset_table"):
+            return
+        try:
+            result = scan_assets(self.game_directory)
+            self.asset_rows = result["assets"]
+            self._filter_asset_rows()
+            self.statusBar().showMessage(
+                f"Asset catalog scanned • {result['count']} assets • "
+                f"{result['skipped']} skipped • capped at {result['limit']}"
+            )
+        except OSError as exc:
+            QMessageBox.critical(self, "Asset scan failed", str(exc))
+
+    def _filter_asset_rows(self, *_):
+        if not hasattr(self, "asset_table"):
+            return
+        query = self.asset_search.text().casefold().strip()
+        selected_type = self.asset_type.currentText()
+        categories = {"Images": "image", "Textures": "texture", "Audio": "audio", "3D models": "model"}
+        wanted = categories.get(selected_type)
+        rows = [
+            item for item in self.asset_rows
+            if (not wanted or item["category"] == wanted)
+            and (not query or query in item["name"].casefold() or query in item["relative_path"].casefold())
+        ]
+        self.asset_table.setRowCount(len(rows))
+        self.asset_visible_rows = rows
+        for row, item in enumerate(rows):
+            self.asset_table.setItem(row, 0, QTableWidgetItem(item["name"]))
+            self.asset_table.setItem(row, 1, QTableWidgetItem(item["category"].title()))
+            self.asset_table.setItem(row, 2, QTableWidgetItem(f'{item["size"]:,} bytes'))
+            self.asset_table.setItem(row, 3, QTableWidgetItem(item["relative_path"]))
+        self.asset_preview.setPixmap(QPixmap())
+        self.asset_preview.setText(f"{len(rows)} matching assets")
+        self.asset_details.clear()
+
+    def _preview_asset_row(self, row, _column):
+        if row < 0 or row >= len(getattr(self, "asset_visible_rows", [])):
+            return
+        item = self.asset_visible_rows[row]
+        path = Path(item["path"])
+        self.asset_details.setPlainText(
+            f"Name: {item['name']}\nCategory: {item['category']}\n"
+            f"Size: {item['size']:,} bytes\nType: {item['extension'] or '(none)'}\n"
+            f"Modified: {item['modified']}\nRelative path: {item['relative_path']}\n\n"
+            "Preview depends on the image formats supported by Qt. Proprietary formats are listed "
+            "even when no preview decoder is available."
+        )
+        self.asset_preview.setPixmap(QPixmap())
+        if item["category"] in ("image", "texture"):
+            pixmap = QPixmap(str(path))
+            if not pixmap.isNull():
+                self.asset_preview.setText("")
+                self.asset_preview.setPixmap(pixmap.scaled(
+                    360, 360, Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation
+                ))
+            else:
+                self.asset_preview.setText("No built-in preview for this image/texture format.")
+        else:
+            self.asset_preview.setText(
+                "Audio asset" if item["category"] == "audio" else
+                "3D model asset" if item["category"] == "model" else "Asset selected"
+            )
+
+    def _open_selected_asset(self):
+        row = self.asset_table.currentRow() if hasattr(self, "asset_table") else -1
+        if row < 0 or row >= len(getattr(self, "asset_visible_rows", [])):
+            QMessageBox.information(self, "Select an asset", "Select an asset row first.")
+            return
+        path = Path(self.asset_visible_rows[row]["path"])
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
     # ---------- Inventory and compare ----------
     def build_inventory(self):
