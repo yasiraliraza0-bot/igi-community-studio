@@ -20,7 +20,7 @@ from modules.checksum_manifest import create_manifest, verify_manifest
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.5.0"
+APP_VERSION = "0.6.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
