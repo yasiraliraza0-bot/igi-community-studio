@@ -69,15 +69,22 @@ def apply_batch_rename(plan):
         if not a.is_file() or a.is_symlink(): raise FileNotFoundError("Source changed: "+str(a))
         if b.exists() and b not in src: raise FileExistsError("Destination appeared: "+str(b))
     staged=[]
+    completed=[]
     try:
         for i,p in enumerate(src):
             t=p.with_name(p.name+".igi-stage-"+str(i))
             if t.exists(): raise FileExistsError(str(t))
             p.rename(t); staged.append(t)
-        for t,p in zip(staged,dst): t.rename(p)
+        for t,p in zip(staged,dst):
+            t.rename(p)
+            completed.append((p, src[len(completed)]))
     except Exception:
-        for t,p in zip(staged,src):
-            if t.exists() and not p.exists(): t.rename(p)
+        for current, original in reversed(completed):
+            if current.exists() and not original.exists():
+                current.rename(original)
+        for temp, original in zip(staged[len(completed):], src[len(completed):]):
+            if temp.exists() and not original.exists():
+                temp.rename(original)
         raise
     return len(rows)
 
