@@ -33,11 +33,26 @@ def find_igi2conv(game_root=None, configured_path=None):
     return None
 
 
+def is_environment_model(path):
+    """Allow only clearly labelled environment/terrain model locations."""
+    path = Path(path)
+    labels = {"terrain", "environment", "building", "buildings", "architecture",
+              "vegetation", "foliage", "tree", "trees", "rock", "rocks",
+              "landscape", "world"}
+    parts = [part.casefold() for part in path.parts[:-1]]
+    stem = path.stem.casefold()
+    return any(label in part for part in parts for label in labels) or any(
+        label in stem for label in labels
+    )
+
+
 def build_mef_export_command(executable, source, destination):
     source = Path(source).resolve()
     destination = Path(destination).resolve()
     if source.suffix.casefold() not in {".mef", ".mex"}:
         raise ValueError("Only IGI 2 MEF/MEX model files can be exported.")
+    if not is_environment_model(source):
+        raise ValueError("Only clearly labelled environment and terrain models are supported.")
     if source == destination:
         raise ValueError("Export destination must not overwrite the source asset.")
     return [str(Path(executable).resolve()), "mef", "export", str(source), "-o", str(destination)]
