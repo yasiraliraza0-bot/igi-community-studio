@@ -2,10 +2,22 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.27.0 — IGI Field Workstation  
+> **Current release:** 0.28.0 — Tactical VGUI UI Refinement  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.28.0
+
+### Tactical VGUI UI Refinement
+
+- Restyled the application around the existing olive-charcoal palette and compact desktop-tool spacing.
+- Added a consistent 16px monoline SVG icon set to toolbar actions, module categories and quick actions.
+- Added a leading module-search icon and native clear control.
+- Added font-family selection for technical headings, readable UI text and monospace path/status readouts, using installed fonts with system fallbacks.
+- Replaced dashboard counters and system-boundary panels with real recent-analysis entries and direct actions for existing tools.
+- Added a bottom status bar showing the active workspace, unconfigured game-target state and application readiness.
+- Preserved existing module names and callbacks.
 
 ## New in 0.27.0
 
@@ -199,7 +211,7 @@ igi-community-studio/
 - [x] 0.19.0 — Visual campaign graph with branch arrows, pan/zoom, fit-to-view and SVG export.
 - [x] 0.20.0 — Drag-and-drop mission cards, direct graph connections, graph-based mission creation/removal and saved custom layouts.
 - [x] 0.21.0 — Campaign-wide linked mission map audit, map statistics, validation status and CSV export.\n- [x] 0.22.0 — Read-only visual preview of linked mission maps from the campaign graph.\n- [x] 0.23.0 — Campaign readiness dashboard with map health, objective progress and CSV export.
-- [x] 0.26.0 — Workbench UI overhaul: compact explorer, searchable tool list, recent analysis and reduced toolbar.\n- [x] 0.27.0 — IGI Field Workstation: grouped module navigation, dockable operations panel, operational overview and saved layout.\n- [x] 0.25.0 — Advanced Mission Creation Suite with health reports, connectivity and objective audits, auto-layout, variants, batch validation, map comparison and dossier exports.\n- [x] 0.24.0 — Ten-tool Creator & Modding Toolkit for workspace reports, asset comparison, batch rename, backups, dependency analysis, release readiness and project journaling.
+- [x] 0.26.0 — Workbench UI overhaul: compact explorer, searchable tool list, recent analysis and reduced toolbar.\n- [x] 0.28.0 — Tactical VGUI UI Refinement: icon-led actions, font roles, functional workspace start page and status bar.\n- [x] 0.27.0 — IGI Field Workstation: grouped module navigation, dockable operations panel, operational overview and saved layout.\n- [x] 0.25.0 — Advanced Mission Creation Suite with health reports, connectivity and objective audits, auto-layout, variants, batch validation, map comparison and dossier exports.\n- [x] 0.24.0 — Ten-tool Creator & Modding Toolkit for workspace reports, asset comparison, batch rename, backups, dependency analysis, release readiness and project journaling.
 - [ ] Later — Format research, richer preview workflows and carefully validated mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
