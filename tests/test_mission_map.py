@@ -36,3 +36,28 @@ def test_svg_export(tmp_path):
     export_map_svg(sample(), path)
     text = path.read_text(encoding="utf-8")
     assert "<svg" in text and "Insertion" in text and "Relay Site" in text
+
+from modules.mission_map import add_objective, create_template, export_objectives_csv, export_mission_brief
+
+def test_objective_roundtrip_and_zone_reference(tmp_path):
+    data = sample()
+    oid = add_objective(data, "Document the primary goal", "Primary", "High", "Ready", data["zones"][1]["id"])
+    assert oid == "O1"
+    path = tmp_path / "objectives.csv"
+    export_objectives_csv(data, path)
+    assert "Document the primary goal" in path.read_text(encoding="utf-8-sig")
+    brief = tmp_path / "brief.md"
+    export_mission_brief(data, brief)
+    assert "Document the primary goal" in brief.read_text(encoding="utf-8")
+
+def test_objective_rejects_missing_zone():
+    import pytest
+    data = sample()
+    with pytest.raises(ValueError):
+        add_objective(data, "Invalid reference", zone_id="missing")
+
+def test_templates_are_valid():
+    for name in ("Linear", "Branching", "Exploration"):
+        data = create_template(name)
+        assert validate_map(data) == []
+        assert len(data["zones"]) >= 3
