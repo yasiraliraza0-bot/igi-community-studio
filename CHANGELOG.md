@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 — Integrity & Research Tools
+
+- Added SHA-256 integrity manifest creation and verification.
+- Added safe path validation during manifest verification.
+- Added TXT and CSV export for extracted printable strings.
+- Added integrity tools to the dashboard, toolbar and Tools menu.
+- Added automated tests for changed, missing and matching files.
+
 ## 0.5.0 — Community Workbench
 
 - Rebuilt the main interface with a dashboard, metric cards and quick-tool tiles.
