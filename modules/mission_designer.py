@@ -44,7 +44,50 @@ def validate_design(data):
         value = data.get(key)
         if not isinstance(value, list) or len(value) > limit or any(not isinstance(x, str) for x in value):
             issues.append(f"{key} must be a list of up to {limit} text entries.")
+    missions = data.get("missions", [])
+    flow = data.get("flow", [])
+    if not isinstance(flow, list) or len(flow) > 200:
+        issues.append("flow must be a list of up to 200 links.")
+    else:
+        known = set(missions) if isinstance(missions, list) else set()
+        seen = set()
+        for link in flow:
+            if not isinstance(link, dict):
+                issues.append("Each flow link must be an object.")
+                continue
+            source, condition, target = link.get("from"), link.get("condition"), link.get("to")
+            if not all(isinstance(x, str) and x.strip() for x in (source, condition, target)):
+                issues.append("Each flow link needs source, condition and destination text.")
+                continue
+            if source not in known or target not in known:
+                issues.append(f"Flow link references an unknown mission: {source} → {target}.")
+            key = (source, condition, target)
+            if key in seen:
+                issues.append(f"Duplicate flow link: {source} → {target}.")
+            seen.add(key)
     return issues
+
+def export_flowchart(data, destination):
+    issues = validate_design(data)
+    if issues:
+        raise ValueError("; ".join(issues))
+    missions = data["missions"]
+    ids = {name: f"M{index + 1}" for index, name in enumerate(missions)}
+    lines = ["flowchart TD"]
+    for name in missions:
+        safe_label = name.replace('"', "'").replace("[", "(").replace("]", ")")
+        lines.append(f'    {ids[name]}["{safe_label}"]')
+    for link in data.get("flow", []):
+        condition = link["condition"].replace('"', "'").replace("[", "(").replace("]", ")")
+        lines.append(f'    {ids[link["from"]]} -->|{condition}| {ids[link["to"]]}')
+    if not data.get("flow"):
+        lines.append("    %% No branching links defined; missions are listed in campaign order.")
+        for index in range(len(missions) - 1):
+            lines.append(f"    {ids[missions[index]]} --> {ids[missions[index + 1]]}")
+    path = Path(destination).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return str(path)
 
 def save_design(data, destination):
     issues = validate_design(data)
