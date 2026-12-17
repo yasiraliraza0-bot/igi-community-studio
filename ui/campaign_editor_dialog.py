@@ -250,5 +250,14 @@ class CampaignEditorDialog(QDialog):
     def _validate(self):
         self._sync_meta()
         issues = validate_campaign(self.data)
-        if issues: QMessageBox.warning(self, "Campaign validation", "\n".join(issues))
-        else: QMessageBox.information(self, "Campaign validation", f"Campaign is valid: {len(self.data['missions'])} missions, {len(self.data['links'])} branches.")
+        missing = [m["name"] for m in self.data["missions"]
+                   if m.get("mission_file") and not Path(m["mission_file"]).is_file()]
+        issues.extend("Missing mission design file: " + name for name in missing)
+        if issues:
+            QMessageBox.warning(self, "Campaign validation", "\\n".join(issues))
+        else:
+            QMessageBox.information(
+                self, "Campaign validation",
+                f"Campaign is valid: {len(self.data['missions'])} missions, "
+                f"{len(self.data['links'])} branches. All linked design files exist."
+            )
