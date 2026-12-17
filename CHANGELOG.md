@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0 — Visual Campaign Editor
+
+- Added campaign-level planning documents containing multiple mission references.
+- Added mission ordering, status tracking and optional mission design JSON paths.
+- Added conditional campaign branches with reference validation.
+- Added campaign JSON save/load and Markdown brief export.
+- Integrated the editor into the main menu, toolbar and dashboard.
+- Clarifies that campaign data is planning metadata, not a compiled game campaign.
+
 ## 0.16.0 — Mission Objectives & Templates
 
 - Added structured objectives with category, priority, status and optional zone assignment.
