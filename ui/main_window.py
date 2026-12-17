@@ -11,7 +11,8 @@ from PySide6.QtWidgets import (
     QFileDialog, QTreeView, QFileSystemModel, QTabWidget, QPlainTextEdit,
     QMessageBox, QSplitter, QToolBar, QAbstractItemView, QLineEdit,
     QListWidget, QListWidgetItem, QProgressDialog, QFrame,
-    QTableWidget, QTableWidgetItem, QHeaderView, QMenu, QApplication, QComboBox
+    QTableWidget, QTableWidgetItem, QHeaderView, QMenu, QApplication, QComboBox,
+    QDockWidget, QTreeWidget, QTreeWidgetItem
 )
 
 from modules.qvm_inspector import inspect_file, compare_files
@@ -31,7 +32,7 @@ from ui.mission_creation_suite_dialog import MissionCreationSuiteDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.26.0"
+APP_VERSION = "0.27.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
@@ -52,6 +53,7 @@ class MainWindow(QMainWindow):
         self._build_menu()
         self._build_toolbar()
         self._build_ui()
+        self._build_window_menu()
         self._restore_workspace()
         self.refresh_history()
         self.refresh_dashboard()
@@ -91,6 +93,23 @@ class MainWindow(QMainWindow):
         help_menu = self.menuBar().addMenu("&Help")
         self._action(help_menu, "Keyboard shortcuts", self.show_shortcuts)
         self._action(help_menu, "About", self.show_about)
+
+    def _build_window_menu(self):
+        window_menu = self.menuBar().addMenu("&Window")
+        window_menu.addAction(self.operations_dock.toggleViewAction())
+        reset_action = QAction("Reset workspace layout", self)
+        reset_action.triggered.connect(self.reset_workspace_layout)
+        window_menu.addAction(reset_action)
+
+    def reset_workspace_layout(self):
+        self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.operations_dock)
+        self.operations_dock.show()
+        self.resizeDocks([self.operations_dock], [330], Qt.Orientation.Horizontal)
+
+    def closeEvent(self, event):
+        self.settings.setValue("window_geometry", self.saveGeometry())
+        self.settings.setValue("window_state", self.saveState())
+        super().closeEvent(event)
 
     def _action(self, menu, title, callback, shortcut=None):
         action = QAction(title, self)
@@ -132,44 +151,138 @@ class MainWindow(QMainWindow):
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
-        workspace_bar = QFrame()
-        workspace_bar.setObjectName("WorkbenchHeader")
-        workspace_layout = QHBoxLayout(workspace_bar)
-        workspace_layout.setContentsMargins(14, 8, 14, 8)
-        workspace_layout.setSpacing(10)
+        identity_bar = QFrame()
+        identity_bar.setObjectName("IdentityBar")
+        identity_layout = QHBoxLayout(identity_bar)
+        identity_layout.setContentsMargins(14, 8, 14, 8)
+        identity_layout.setSpacing(12)
 
-        workspace_caption = QLabel("WORKSPACE")
-        workspace_caption.setObjectName("HeaderCaption")
-        workspace_layout.addWidget(workspace_caption)
+        insignia = QLabel("IGI")
+        insignia.setObjectName("StudioMark")
+        insignia.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        identity_layout.addWidget(insignia)
 
-        self.workspace_label = QLabel("No folder open")
+        identity_text = QVBoxLayout()
+        identity_text.setSpacing(1)
+        title = QLabel("COMMUNITY STUDIO")
+        title.setObjectName("StudioTitle")
+        subtitle = QLabel("FIELD INTELLIGENCE  /  MOD RESEARCH SYSTEM")
+        subtitle.setObjectName("StudioSubtitle")
+        identity_text.addWidget(title)
+        identity_text.addWidget(subtitle)
+        identity_layout.addLayout(identity_text)
+        identity_layout.addStretch(1)
+
+        self.workspace_label = QLabel("NO WORKSPACE")
         self.workspace_label.setObjectName("WorkspacePath")
         self.workspace_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        workspace_layout.addWidget(self.workspace_label, 1)
+        identity_layout.addWidget(self.workspace_label)
 
-        self.choose_button = QPushButton("Open Folder…")
+        self.choose_button = QPushButton("OPEN WORKSPACE")
         self.choose_button.setObjectName("PrimaryButton")
         self.choose_button.clicked.connect(self.choose_folder)
-        workspace_layout.addWidget(self.choose_button)
-        root_layout.addWidget(workspace_bar)
+        identity_layout.addWidget(self.choose_button)
+        root_layout.addWidget(identity_bar)
 
-        splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.setChildrenCollapsible(False)
+        self.tabs = QTabWidget()
+        self.tabs.setObjectName("WorkbenchTabs")
+        self.tabs.setDocumentMode(True)
+        root_layout.addWidget(self.tabs, 1)
+        self.setCentralWidget(root)
 
-        explorer = QFrame()
-        explorer.setObjectName("ExplorerPanel")
-        explorer_layout = QVBoxLayout(explorer)
-        explorer_layout.setContentsMargins(10, 12, 10, 10)
-        explorer_layout.setSpacing(8)
+        self._build_operations_dock()
 
-        explorer_header = QLabel("FILES")
-        explorer_header.setObjectName("PanelHeader")
-        explorer_layout.addWidget(explorer_header)
+    def _build_operations_dock(self):
+        dock = QDockWidget("OPERATIONS", self)
+        dock.setObjectName("OperationsDock")
+        dock.setAllowedAreas(Qt.DockWidgetArea.LeftDockWidgetArea | Qt.DockWidgetArea.RightDockWidgetArea)
+        dock.setFeatures(
+            QDockWidget.DockWidgetFeature.DockWidgetMovable
+            | QDockWidget.DockWidgetFeature.DockWidgetFloatable
+            | QDockWidget.DockWidgetFeature.DockWidgetClosable
+        )
+
+        panel_tabs = QTabWidget()
+        panel_tabs.setObjectName("OperationsTabs")
+        panel_tabs.setDocumentMode(True)
+
+        tool_page = QWidget()
+        tool_layout = QVBoxLayout(tool_page)
+        tool_layout.setContentsMargins(7, 8, 7, 7)
+        tool_layout.setSpacing(7)
+        tool_caption = QLabel("MODULE REGISTER")
+        tool_caption.setObjectName("PanelHeader")
+        tool_layout.addWidget(tool_caption)
+
+        self.dashboard_tool_search = QLineEdit()
+        self.dashboard_tool_search.setPlaceholderText("Find a module…")
+        self.dashboard_tool_search.textChanged.connect(self._filter_dashboard_tools)
+        tool_layout.addWidget(self.dashboard_tool_search)
+
+        self.tool_tree = QTreeWidget()
+        self.tool_tree.setObjectName("ModuleTree")
+        self.tool_tree.setHeaderHidden(True)
+        self.tool_tree.setRootIsDecorated(True)
+        self.tool_tree.setAlternatingRowColors(False)
+        self.tool_tree.setUniformRowHeights(True)
+        self.tool_tree.itemDoubleClicked.connect(self._open_tool_tree_item)
+        tool_layout.addWidget(self.tool_tree, 1)
+
+        tool_groups = [
+            ("FILE INTELLIGENCE", [
+                ("Binary Inspector", "View metadata, hex bytes and printable strings.", self.inspect_file_dialog),
+                ("Batch Scanner", "Record file analysis across the selected workspace.", self.batch_scan),
+                ("Duplicate Finder", "Find identical files using SHA-256.", self.find_duplicates),
+                ("File Comparator", "Compare two files and locate byte differences.", self.compare_dialog),
+                ("File Inventory", "Export a workspace file inventory.", self.build_inventory),
+                ("Research History", "Review saved local analysis reports.", self.show_history),
+                ("Integrity Manifest", "Create a SHA-256 file manifest.", self.create_integrity_manifest),
+                ("Verify Manifest", "Verify files against a saved manifest.", self.verify_integrity_manifest),
+            ]),
+            ("ASSET INTELLIGENCE", [
+                ("Asset Browser", "Catalog supported local asset files.", self.show_asset_browser),
+                ("Asset Library", "Tag, search and group local assets.", self.show_asset_library),
+            ]),
+            ("MOD DEVELOPMENT", [
+                ("Mod Project Builder", "Create a structured mod workspace.", self.show_mod_project_builder),
+                ("Mod Packaging Studio", "Validate release files and build packages.", self.show_mod_packaging),
+                ("Community Mod Hub", "Maintain a local mod catalogue.", self.show_mod_catalog),
+                ("Creator Toolkit", "Audit, compare and snapshot project files.", self.show_creator_toolkit),
+            ]),
+            ("MISSION DESIGN", [
+                ("Mission Designer", "Plan mission structure and campaign flow.", self.show_mission_designer),
+                ("Mission Editor", "Arrange zones, connections and objectives.", self.show_mission_editor_studio),
+                ("Campaign Editor", "Organize mission sequences and branches.", self.show_campaign_editor),
+                ("Mission Asset Workspace", "Assign local assets to mission plans.", self.show_mission_asset_workspace),
+                ("Mission Analysis Suite", "Review map structure and connectivity.", self.show_mission_creation_suite),
+            ]),
+        ]
+
+        self.dashboard_actions = {}
+        for group_name, entries in tool_groups:
+            group = QTreeWidgetItem([group_name])
+            group.setFlags(Qt.ItemFlag.ItemIsEnabled)
+            group.setExpanded(True)
+            self.tool_tree.addTopLevelItem(group)
+            for name, description, callback in entries:
+                item = QTreeWidgetItem([name])
+                item.setData(0, Qt.ItemDataRole.UserRole, name)
+                item.setToolTip(0, description)
+                group.addChild(item)
+                self.dashboard_actions[name] = callback
+
+        files_page = QWidget()
+        files_layout = QVBoxLayout(files_page)
+        files_layout.setContentsMargins(7, 8, 7, 7)
+        files_layout.setSpacing(7)
+        files_caption = QLabel("LOCAL FILE SYSTEM")
+        files_caption.setObjectName("PanelHeader")
+        files_layout.addWidget(files_caption)
 
         self.file_search = QLineEdit()
-        self.file_search.setPlaceholderText("Filter workspace files")
+        self.file_search.setPlaceholderText("Filter files by name…")
         self.file_search.textChanged.connect(self._apply_file_filter)
-        explorer_layout.addWidget(self.file_search)
+        files_layout.addWidget(self.file_search)
 
         self.file_model = QFileSystemModel(self)
         self.file_model.setFilter(QDir.Filter.AllEntries | QDir.Filter.NoDotAndDotDot)
@@ -188,109 +301,92 @@ class MainWindow(QMainWindow):
         self.tree.doubleClicked.connect(self._on_file_double_clicked)
         for column in (1, 2, 3):
             self.tree.hideColumn(column)
-        explorer_layout.addWidget(self.tree, 1)
+        files_layout.addWidget(self.tree, 1)
 
-        explorer_actions = QHBoxLayout()
-        inspect_selected = QPushButton("Inspect")
+        file_actions = QHBoxLayout()
+        inspect_selected = QPushButton("INSPECT")
         inspect_selected.clicked.connect(self.inspect_selected)
-        explorer_actions.addWidget(inspect_selected)
-        reveal = QPushButton("Show in Folder")
+        file_actions.addWidget(inspect_selected)
+        reveal = QPushButton("SHOW LOCATION")
         reveal.clicked.connect(self.reveal_selected)
-        explorer_actions.addWidget(reveal)
-        explorer_layout.addLayout(explorer_actions)
+        file_actions.addWidget(reveal)
+        files_layout.addLayout(file_actions)
 
-        self.tabs = QTabWidget()
-        self.tabs.setObjectName("WorkbenchTabs")
-        self.tabs.setDocumentMode(True)
-        self._build_dashboard()
-
-        splitter.addWidget(explorer)
-        splitter.addWidget(self.tabs)
-        splitter.setSizes([285, 1155])
-        root_layout.addWidget(splitter, 1)
-        self.setCentralWidget(root)
+        panel_tabs.addTab(tool_page, "MODULES")
+        panel_tabs.addTab(files_page, "FILES")
+        dock.setWidget(panel_tabs)
+        self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, dock)
+        self.operations_dock = dock
 
     def _build_dashboard(self):
         page = QWidget()
         page_layout = QVBoxLayout(page)
-        page_layout.setContentsMargins(14, 12, 14, 12)
-        page_layout.setSpacing(10)
+        page_layout.setContentsMargins(18, 15, 18, 14)
+        page_layout.setSpacing(12)
 
-        heading_row = QHBoxLayout()
-        heading = QLabel("Start")
+        eyebrow = QLabel("OPERATIONS DESK     /     LOCAL SESSION")
+        eyebrow.setObjectName("Eyebrow")
+        page_layout.addWidget(eyebrow)
+
+        title_row = QHBoxLayout()
+        heading = QLabel("FIELD INTELLIGENCE")
         heading.setObjectName("PageTitle")
-        heading_row.addWidget(heading)
-        heading_row.addStretch(1)
-        self.dashboard_summary = QLabel("No workspace selected")
-        self.dashboard_summary.setObjectName("MutedText")
-        heading_row.addWidget(self.dashboard_summary)
-        page_layout.addLayout(heading_row)
+        title_row.addWidget(heading)
+        title_row.addStretch(1)
+        self.dashboard_summary = QLabel("NO ACTIVE WORKSPACE")
+        self.dashboard_summary.setObjectName("SessionStamp")
+        title_row.addWidget(self.dashboard_summary)
+        page_layout.addLayout(title_row)
 
-        content_splitter = QSplitter(Qt.Orientation.Horizontal)
-        content_splitter.setChildrenCollapsible(False)
+        intro = QLabel(
+            "Research and organize community files. Source material is inspected locally and remains read-only."
+        )
+        intro.setObjectName("PageDescription")
+        intro.setWordWrap(True)
+        page_layout.addWidget(intro)
 
-        tools_panel = QFrame()
-        tools_panel.setObjectName("WorkbenchPanel")
-        tools_layout = QVBoxLayout(tools_panel)
-        tools_layout.setContentsMargins(10, 10, 10, 10)
-        tools_layout.setSpacing(8)
+        readout = QFrame()
+        readout.setObjectName("ReadoutStrip")
+        readout_layout = QHBoxLayout(readout)
+        readout_layout.setContentsMargins(0, 0, 0, 0)
+        readout_layout.setSpacing(0)
 
-        tools_header = QLabel("TOOLS")
-        tools_header.setObjectName("PanelHeader")
-        tools_layout.addWidget(tools_header)
+        self.metric_workspace = QLabel("NOT SET")
+        self.metric_analyses = QLabel("0")
+        self.metric_last_file = QLabel("NONE")
+        for caption, value in (
+            ("ACTIVE WORKSPACE", self.metric_workspace),
+            ("SAVED ANALYSES", self.metric_analyses),
+            ("LAST INSPECTED FILE", self.metric_last_file),
+        ):
+            cell = QFrame()
+            cell.setObjectName("ReadoutCell")
+            cell_layout = QVBoxLayout(cell)
+            cell_layout.setContentsMargins(12, 10, 12, 10)
+            cell_layout.setSpacing(3)
+            label = QLabel(caption)
+            label.setObjectName("ReadoutLabel")
+            value.setObjectName("ReadoutValue")
+            value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            cell_layout.addWidget(label)
+            cell_layout.addWidget(value)
+            readout_layout.addWidget(cell, 1)
+        page_layout.addWidget(readout)
 
-        self.dashboard_tool_search = QLineEdit()
-        self.dashboard_tool_search.setPlaceholderText("Search tools")
-        self.dashboard_tool_search.textChanged.connect(self._filter_dashboard_tools)
-        tools_layout.addWidget(self.dashboard_tool_search)
-
-        self.dashboard_tools = QListWidget()
-        self.dashboard_tools.setObjectName("ToolList")
-        self.dashboard_tools.setAlternatingRowColors(True)
-        self.dashboard_tools.itemDoubleClicked.connect(self._open_dashboard_tool)
-        tools_layout.addWidget(self.dashboard_tools, 1)
-
-        tool_entries = [
-            ("Binary Inspector", "View file metadata, hex bytes and printable strings.", self.inspect_file_dialog),
-            ("Batch Scanner", "Create a searchable record of files in the workspace.", self.batch_scan),
-            ("Duplicate Finder", "Find identical files using SHA-256 fingerprints.", self.find_duplicates),
-            ("File Comparator", "Compare two files and locate byte differences.", self.compare_dialog),
-            ("File Inventory", "Build an exportable CSV list of workspace files.", self.build_inventory),
-            ("Research History", "Reopen previous analysis reports.", self.show_history),
-            ("Integrity Manifest", "Create a SHA-256 manifest.", self.create_integrity_manifest),
-            ("Verify Manifest", "Check files against a saved manifest.", self.verify_integrity_manifest),
-            ("Asset Browser", "Catalog supported image, texture, audio and model files.", self.show_asset_browser),
-            ("Mod Project Builder", "Create and validate a mod workspace.", self.show_mod_project_builder),
-            ("Mission & Campaign Designer", "Plan mission order, objectives and story beats.", self.show_mission_designer),
-            ("Mission Asset Workspace", "Assign local asset references to campaign missions.", self.show_mission_asset_workspace),
-            ("Asset Library & Collections", "Tag, search and group local assets.", self.show_asset_library),
-            ("Mod Packaging Studio", "Build release manifests and export packages.", self.show_mod_packaging),
-            ("Community Mod Hub", "Manage local mod profiles and catalog exports.", self.show_mod_catalog),
-            ("Mission Editor Studio", "Arrange mission zones and labeled connections.", self.show_mission_editor_studio),
-            ("Visual Campaign Editor", "Organize missions and conditional campaign branches.", self.show_campaign_editor),
-            ("Creator & Modding Toolkit", "Audit, compare, snapshot and organize project files.", self.show_creator_toolkit),
-            ("Advanced Mission Creation Suite", "Review mission structure, connectivity and variants.", self.show_mission_creation_suite),
-        ]
-        self.dashboard_actions = {}
-        for name, description, callback in tool_entries:
-            item = QListWidgetItem(name)
-            item.setToolTip(description)
-            item.setData(Qt.ItemDataRole.UserRole, name)
-            self.dashboard_tools.addItem(item)
-            self.dashboard_actions[name] = callback
+        body = QSplitter(Qt.Orientation.Horizontal)
+        body.setChildrenCollapsible(False)
 
         recent_panel = QFrame()
-        recent_panel.setObjectName("WorkbenchPanel")
+        recent_panel.setObjectName("WorkPanel")
         recent_layout = QVBoxLayout(recent_panel)
-        recent_layout.setContentsMargins(10, 10, 10, 10)
+        recent_layout.setContentsMargins(12, 11, 12, 10)
         recent_layout.setSpacing(8)
-
         recent_header = QHBoxLayout()
-        recent_title = QLabel("RECENT ANALYSIS")
+        recent_title = QLabel("RECENT INTELLIGENCE")
         recent_title.setObjectName("PanelHeader")
         recent_header.addWidget(recent_title)
         recent_header.addStretch(1)
-        history_link = QPushButton("Open History")
+        history_link = QPushButton("OPEN ARCHIVE")
         history_link.clicked.connect(self.show_history)
         recent_header.addWidget(history_link)
         recent_layout.addLayout(recent_header)
@@ -301,26 +397,69 @@ class MainWindow(QMainWindow):
         self.dashboard_recent.itemDoubleClicked.connect(self._open_dashboard_recent)
         recent_layout.addWidget(self.dashboard_recent, 1)
 
-        content_splitter.addWidget(tools_panel)
-        content_splitter.addWidget(recent_panel)
-        content_splitter.setSizes([520, 620])
-        page_layout.addWidget(content_splitter, 1)
+        limits_panel = QFrame()
+        limits_panel.setObjectName("WorkPanel")
+        limits_layout = QVBoxLayout(limits_panel)
+        limits_layout.setContentsMargins(12, 11, 12, 10)
+        limits_layout.setSpacing(9)
+        limits_title = QLabel("SYSTEM BOUNDARIES")
+        limits_title.setObjectName("PanelHeader")
+        limits_layout.addWidget(limits_title)
 
-        hint = QLabel("Double-click a tool to open it. Double-click an analysis to reopen its report.")
-        hint.setObjectName("MutedText")
-        page_layout.addWidget(hint)
+        boundaries = [
+            ("01", "SOURCE ACCESS", "Original game and mod files are inspected, not patched."),
+            ("02", "LOCAL STORAGE", "Analysis history and workspace settings stay on this PC."),
+            ("03", "FORMAT SUPPORT", "Binary inspection is generic; proprietary formats are not decoded."),
+            ("04", "RELEASE OUTPUT", "Packages contain selected project files and generated manifests."),
+        ]
+        for code, label_text, detail_text in boundaries:
+            row = QFrame()
+            row.setObjectName("BoundaryRow")
+            row_layout = QVBoxLayout(row)
+            row_layout.setContentsMargins(8, 6, 8, 6)
+            row_layout.setSpacing(2)
+            line = QHBoxLayout()
+            number = QLabel(code)
+            number.setObjectName("BoundaryCode")
+            label = QLabel(label_text)
+            label.setObjectName("BoundaryTitle")
+            line.addWidget(number)
+            line.addWidget(label, 1)
+            row_layout.addLayout(line)
+            detail = QLabel(detail_text)
+            detail.setObjectName("BoundaryDetail")
+            detail.setWordWrap(True)
+            row_layout.addWidget(detail)
+            limits_layout.addWidget(row)
 
-        self.tabs.addTab(page, "Start")
+        limits_layout.addStretch(1)
+        body.addWidget(recent_panel)
+        body.addWidget(limits_panel)
+        body.setSizes([760, 420])
+        page_layout.addWidget(body, 1)
+
+        footer = QLabel("IGI COMMUNITY STUDIO  /  INDEPENDENT COMMUNITY SOFTWARE  /  NOT AFFILIATED WITH THE GAME RIGHTS HOLDERS")
+        footer.setObjectName("FooterStamp")
+        page_layout.addWidget(footer)
+
+        self.tabs.addTab(page, "OPERATIONS")
         self.dashboard_page = page
 
     def _filter_dashboard_tools(self, query):
         needle = query.strip().casefold()
-        for index in range(self.dashboard_tools.count()):
-            item = self.dashboard_tools.item(index)
-            item.setHidden(needle not in item.text().casefold())
+        for index in range(self.tool_tree.topLevelItemCount()):
+            group = self.tool_tree.topLevelItem(index)
+            group_visible = False
+            for child_index in range(group.childCount()):
+                child = group.child(child_index)
+                visible = needle in child.text(0).casefold()
+                child.setHidden(not visible)
+                group_visible = group_visible or visible
+            group.setHidden(not group_visible)
 
-    def _open_dashboard_tool(self, item):
-        callback = self.dashboard_actions.get(item.data(Qt.ItemDataRole.UserRole))
+    def _open_tool_tree_item(self, item, column=0):
+        name = item.data(0, Qt.ItemDataRole.UserRole)
+        callback = self.dashboard_actions.get(name) if name else None
         if callback:
             callback()
 
@@ -328,14 +467,16 @@ class MainWindow(QMainWindow):
         if not hasattr(self, "dashboard_recent"):
             return
         rows = self.history.list("", limit=500)
-        workspace = self.game_directory.name if self.game_directory else "No workspace selected"
+        self.metric_workspace.setText(self.game_directory.name.upper() if self.game_directory else "NOT SET")
+        self.metric_analyses.setText(str(len(rows)))
+        self.metric_last_file.setText(Path(rows[0]["file_path"]).name if rows else "NONE")
         self.dashboard_summary.setText(
-            f"{workspace}    |    {len(rows)} saved analyses"
+            f"SESSION  /  {self.game_directory.name.upper() if self.game_directory else 'NO WORKSPACE'}"
         )
         self.dashboard_recent.clear()
-        for row in rows[:8]:
+        for row in rows[:12]:
             item = QListWidgetItem(
-                f"{Path(row['file_path']).name}    ·    {row['signature']}    ·    {row['analyzed_at']}"
+                f"{Path(row['file_path']).name}    |    {row['signature']}    |    {row['analyzed_at']}"
             )
             item.setData(Qt.ItemDataRole.UserRole, row["id"])
             item.setToolTip(row["file_path"] + "\nSHA-256: " + row["sha256"])
@@ -344,10 +485,16 @@ class MainWindow(QMainWindow):
     def _open_dashboard_recent(self, item):
         report = self.history.get_report(int(item.data(Qt.ItemDataRole.UserRole)))
         if report:
-            self._add_report_tab(report, "Recent: " + report["name"])
+            self._add_report_tab(report, "RESEARCH: " + report["name"])
 
     # ---------- Workspace and explorer ----------
     def _restore_workspace(self):
+        geometry = self.settings.value("window_geometry")
+        state = self.settings.value("window_state")
+        if geometry:
+            self.restoreGeometry(geometry)
+        if state:
+            self.restoreState(state)
         saved = self.settings.value("workspace_path", "", str)
         if saved and Path(saved).is_dir():
             self._set_workspace(saved)
@@ -362,8 +509,8 @@ class MainWindow(QMainWindow):
         self.game_directory = Path(folder)
         self.tree.setRootIndex(self.file_model.setRootPath(folder))
         self.settings.setValue("workspace_path", folder)
-        self.workspace_label.setText(self.game_directory.name)
-        self.choose_button.setText("Change Folder…")
+        self.workspace_label.setText(self.game_directory.name.upper())
+        self.choose_button.setText("CHANGE WORKSPACE")
         self.statusBar().showMessage(f"Workspace opened: {folder}")
         self.refresh_dashboard()
 
