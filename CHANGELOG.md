@@ -1,4 +1,4 @@
-## 0.13.0 — Mission Flow Designer
+## 0.14.0 — Community Mod Hub\n\n- Added local mod profiles with version, author, target, category, tags, description, homepage and project-folder metadata.\n- Added searchable catalog with category, status and favorites filters.\n- Added profile creation, editing, removal and local project/homepage opening.\n- Added JSON save/load, duplicate-aware catalog merge and CSV export.\n- Catalog stores metadata only; it does not install mods or modify original game files.\n- Added automated tests for profile operations, filtering, persistence, duplicate handling and validation.\n\n## 0.13.0 — Mission Flow Designer
 
 - Expanded mission design documents with conditional links between campaign missions.
 - Added validation for unknown mission references, malformed links and duplicate branches.
