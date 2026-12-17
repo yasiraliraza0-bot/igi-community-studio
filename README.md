@@ -2,10 +2,18 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.32.0 — QSC Source Inspector  
+> **Current release:** 0.33.0 — Automatic IGI 2 Installation Detection  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.33.0
+
+### Automatic IGI 2 Installation Detection
+- Mission Library now starts with the configured local game path: `C:\\MagiPacks\\Project IGI 2 - Covert Strike`.
+- Automatically scans the installation when the configured folder exists.
+- Keeps manual folder selection available if the game is moved or installed elsewhere.
+- The scan remains read-only; compiled mission data is not decoded by this update.
 
 ## New in 0.32.0
 
@@ -267,6 +275,7 @@ igi-community-studio/
 - [x] 0.30.0 — Standalone 3D scene editor with perspective viewport, scene hierarchy, primitive creation, transforms and JSON scene persistence.
 - [x] 0.31.0 — Read-only IGI 2 mission folder browser with source/compiled file inventory.
 - [x] 0.32.0 — Read-only QSC source inspector with find-next, visual highlighting and file integrity metadata.
+- [x] 0.33.0 — Mission Library automatic scan using the configured local installation path.
 - [ ] Later — Research native IGI 2 level structures and build import/export only after validating real SDK samples and format documentation.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
