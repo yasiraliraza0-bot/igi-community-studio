@@ -32,10 +32,11 @@ from ui.creator_toolkit_dialog import CreatorToolkitDialog
 from ui.mission_creation_suite_dialog import MissionCreationSuiteDialog
 from ui.scene_editor_dialog import SceneEditorDialog
 from ui.mission_browser_dialog import MissionBrowserDialog
+from ui.native_asset_workbench_dialog import NativeAssetWorkbenchDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.33.0"
+APP_VERSION = "0.34.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
@@ -131,6 +132,7 @@ class MainWindow(QMainWindow):
         self._action(tools_menu, "Advanced Mission Creation Suite…", self.show_mission_creation_suite)
         tools_menu.addSeparator()
         self._action(tools_menu, "Mission Library…", self.show_mission_browser, "Ctrl+Shift+M")
+        self._action(tools_menu, "Native Asset Workbench…", self.show_native_asset_workbench, "Ctrl+Shift+A")
         self._action(tools_menu, "3D Scene Editor…", self.show_scene_editor, "Ctrl+Shift+E")
 
         help_menu = self.menuBar().addMenu("&Help")
@@ -1309,6 +1311,10 @@ class MainWindow(QMainWindow):
 
     def show_scene_editor(self):
         dialog = SceneEditorDialog(self)
+        dialog.exec()
+
+    def show_native_asset_workbench(self):
+        dialog = NativeAssetWorkbenchDialog(game_root=self.game_directory, parent=self)
         dialog.exec()
 
     def show_mission_creation_suite(self):
