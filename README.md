@@ -2,10 +2,26 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.24.0 — Creator & Modding Toolkit  
+> **Current release:** 0.25.0 — Advanced Mission Creation Suite  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.25.0
+
+### Advanced Mission Creation Suite — 10 additions
+- Mission health report covering zone types, connections and objective progress.
+- Directed connectivity audit showing reachable, unreachable and isolated zones.
+- Objective coverage report with zone assignments and status totals.
+- Non-destructive automatic zone layout with configurable grid columns.
+- Independent mission-map variants that preserve the source document.
+- Batch validation of mission JSON files in a selected folder.
+- Side-by-side structural comparison of two mission maps.
+- HTML mission dossier export with zones, connections and objectives.
+- CSV export of batch validation results.
+- Shared structural validation before analytics, comparison, layout and export operations.
+
+The suite edits planning JSON only when the user explicitly saves a separate copy. It does not compile proprietary mission files or alter original game assets.
 
 ## New in 0.24.0
 
@@ -173,7 +189,7 @@ igi-community-studio/
 - [x] 0.19.0 — Visual campaign graph with branch arrows, pan/zoom, fit-to-view and SVG export.
 - [x] 0.20.0 — Drag-and-drop mission cards, direct graph connections, graph-based mission creation/removal and saved custom layouts.
 - [x] 0.21.0 — Campaign-wide linked mission map audit, map statistics, validation status and CSV export.\n- [x] 0.22.0 — Read-only visual preview of linked mission maps from the campaign graph.\n- [x] 0.23.0 — Campaign readiness dashboard with map health, objective progress and CSV export.
-- [x] 0.24.0 — Ten-tool Creator & Modding Toolkit for workspace reports, asset comparison, batch rename, backups, dependency analysis, release readiness and project journaling.
+- [x] 0.25.0 — Advanced Mission Creation Suite with health reports, connectivity and objective audits, auto-layout, variants, batch validation, map comparison and dossier exports.\n- [x] 0.24.0 — Ten-tool Creator & Modding Toolkit for workspace reports, asset comparison, batch rename, backups, dependency analysis, release readiness and project journaling.
 - [ ] Later — Format research, richer preview workflows and carefully validated mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
