@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.0 — Interactive Campaign Graph
+
+- Replaced the read-only graph with draggable, selectable mission cards.
+- Added graph-based mission creation and removal with confirmation.
+- Added direct branch creation by selecting two mission cards and entering a condition.
+- Added automatic edge updates while nodes move.
+- Added persisted custom node positions in campaign JSON with coordinate validation.
+- Added Auto Arrange to restore generated positions.
+- Removing graph nodes removes campaign links only; referenced mission design files are not deleted.
+
 ## 0.19.0 — Visual Campaign Flowchart
 
 - Added a dedicated campaign graph window with mission cards and conditional branch arrows.
