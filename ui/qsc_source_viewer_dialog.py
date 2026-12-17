@@ -40,17 +40,17 @@ class QscHighlighter(QSyntaxHighlighter):
         self.rules = []
         comment = QTextCharFormat()
         comment.setForeground(QColor("#829078"))
-        self.rules.append((QRegularExpression(r"//[^\\n]*"), comment))
+        self.rules.append((QRegularExpression(r"//[^\n]*"), comment))
         string = QTextCharFormat()
         string.setForeground(QColor("#c9a86a"))
-        self.rules.append((QRegularExpression(r'"(?:\\\\.|[^"\\\\])*"'), string))
+        self.rules.append((QRegularExpression(r'"(?:\\.|[^"\\])*"'), string))
         keyword = QTextCharFormat()
         keyword.setForeground(QColor("#9fb58b"))
         keyword.setFontWeight(700)
-        self.rules.append((QRegularExpression(r"\\b(?:TRUE|FALSE|NULL|TASKTYPE_[A-Z0-9_]+)\\b"), keyword))
+        self.rules.append((QRegularExpression(r"\b(?:TRUE|FALSE|NULL|TASKTYPE_[A-Z0-9_]+)\b"), keyword))
         function = QTextCharFormat()
         function.setForeground(QColor("#8fb7c4"))
-        self.rules.append((QRegularExpression(r"\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()"), function))
+        self.rules.append((QRegularExpression(r"\b[A-Za-z_][A-Za-z0-9_]*(?=\s*\()"), function))
 
     def highlightBlock(self, text):
         for expression, fmt in self.rules:
@@ -133,7 +133,7 @@ class QscSourceViewerDialog(QDialog):
             self.reject()
             return
         self.editor.setPlainText(info["content"])
-        line_count = max(1, info["content"].count("\\n") + 1)
+        line_count = max(1, info["content"].count("\n") + 1)
         self.status.setText(f"{line_count:,} lines")
         self.metadata.setText(
             f"Encoding: {info['encoding']}   •   Size: {info['size']:,} bytes   •   "
