@@ -12,7 +12,7 @@ MAX_FILE_BYTES = 256 * 1024 * 1024
 MAX_DEPENDENCIES = 100
 
 def _safe_relative(value):
-    text = str(value).replace("\\\\", "/")
+    text = str(value).replace("\\", "/")
     parts = text.split("/")
     if not text or text.startswith("/") or any(part in ("", ".", "..") for part in parts):
         raise ValueError(f"Unsafe relative path: {value}")
