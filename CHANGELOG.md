@@ -1,3 +1,16 @@
+## 0.25.0 — Advanced Mission Creation Suite
+
+- Added mission health report for zones, connections, zone types and objective progress.
+- Added directed connectivity audit with reachable, unreachable and isolated zones.
+- Added objective coverage report and assignment/status totals.
+- Added configurable, non-destructive zone auto-layout and save-as workflow.
+- Added independent mission-map variant creation.
+- Added batch mission JSON validation with CSV export.
+- Added structural comparison between mission maps.
+- Added HTML mission dossier export.
+- Added structural validation before analysis and export operations.
+- Added tests for analytics, connectivity, non-destructive layout, validation, comparison and dossier export.
+
 ## 0.24.0 — Creator & Modding Toolkit
 
 - Added workspace scanner and SHA-256 file inventory.
