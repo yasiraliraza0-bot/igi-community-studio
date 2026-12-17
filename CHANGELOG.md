@@ -1,15 +1,25 @@
 # Changelog
 
+## 0.5.0 — Community Workbench
+
+- Rebuilt the main interface with a dashboard, metric cards and quick-tool tiles.
+- Added persistent workspace-folder preference.
+- Added filename filtering to the workspace explorer.
+- Added file context menu, open-containing-folder and copy-path actions.
+- Added drag-and-drop for folders and files.
+- Added keyboard shortcuts.
+- Added exact duplicate finder using SHA-256 and file size.
+- Added file inventory with CSV export.
+- Added SHA-256 copy action.
+- Preserved binary inspection, comparison, batch scanning, report export and local history.
+- Updated the dark visual theme and documentation.
+
 ## 0.4.0 — Binary Workbench
 
 - Added local SQLite analysis history.
-- Added history search by file path, SHA-256 and signature.
-- Added reopening saved analysis reports.
-- Added recursive batch scanning with a 500-file cap and 64 MiB per-file cap.
-- Added toolbar and menu shortcuts for scanning, history, comparison and export.
-- Kept source-file operations read-only.
-- Added automated tests for history persistence and existing binary-analysis helpers.
-- Added a user guide at docs/BINARY_WORKBENCH.md.
+- Added batch folder scanning.
+- Added file comparison and report export.
+- Expanded tests and documentation.
 
 ## 0.3.0 — Universal Binary Research Lab
 
