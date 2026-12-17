@@ -33,7 +33,7 @@ from ui.mission_creation_suite_dialog import MissionCreationSuiteDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.28.0"
+APP_VERSION = "0.29.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
