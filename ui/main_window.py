@@ -1,4 +1,4 @@
-"""Main desktop window for IGI Community Studio 0.1.0."""
+"""Main desktop window for IGI Community Studio 0.2.0."""
 from pathlib import Path
 from PySide6.QtCore import Qt, QDir
 from PySide6.QtGui import QAction
@@ -8,10 +8,11 @@ from PySide6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, Q
 from modules.qvm_inspector import inspect_file
 from ui.theme import APP_STYLE
 
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("IGI Community Studio — 0.1.0")
+        self.setWindowTitle("IGI Community Studio — 0.2.0")
         self.resize(1180, 760)
         self.setMinimumSize(850, 560)
         self.game_directory: Path | None = None
@@ -90,13 +91,15 @@ class MainWindow(QMainWindow):
         self.tabs = QTabWidget()
         welcome = QPlainTextEdit()
         welcome.setReadOnly(True)
-        welcome.setPlainText("Welcome to IGI Community Studio 0.1.0\n\n"
+        welcome.setPlainText(
+            "Welcome to IGI Community Studio 0.2.0\n\n"
             "1. Choose your Project IGI 2 installation folder.\n"
             "2. Browse files in the left panel.\n"
             "3. Double-click a file or select it and choose Inspect Selected File.\n\n"
-            "The inspector shows file size, SHA-256, hexadecimal header and printable text. "
-            "It does not claim to decode undocumented QVM formats.\n\n"
-            "This release only reads files. It does not patch, replace or delete game data.")
+            "The inspector now includes a hex preview and generic printable-string extraction "
+            "with byte offsets. This is not QVM decompilation or verified format decoding.\n\n"
+            "This release only reads files. It does not patch, replace or delete game data."
+        )
         self.tabs.addTab(welcome, "Welcome")
         right_layout.addWidget(self.tabs)
         splitter.addWidget(left)
@@ -118,16 +121,50 @@ class MainWindow(QMainWindow):
     def _inspect_path(self, path: Path):
         try:
             info = inspect_file(path)
-            report = (f"FILE: {info['name']}\nSIZE: {info['size']:,} bytes\n"
-                f"SHA-256: {info['sha256']}\n\nFIRST BYTES (HEX):\n{info['header_hex']}\n\n"
-                f"ASCII PREVIEW:\n{info['header_text']}\n\n"
-                "This is a raw read-only preview. An extension alone does not prove a file format. "
-                "Verified format documentation is required for deeper decoding.")
-            view = QPlainTextEdit()
-            view.setReadOnly(True)
-            view.setPlainText(report)
-            self.tabs.addTab(view, path.name[:28])
-            self.tabs.setCurrentWidget(view)
+            overview = QPlainTextEdit()
+            overview.setReadOnly(True)
+            overview.setPlainText(
+                f"FILE: {info['name']}\n"
+                f"SIZE: {info['size']:,} bytes\n"
+                f"SHA-256: {info['sha256']}\n\n"
+                "READ-ONLY INSPECTION\n"
+                "The file has not been changed. The extension alone does not prove its format. "
+                "No undocumented QVM decoding is claimed."
+            )
+
+            hex_view = QPlainTextEdit()
+            hex_view.setReadOnly(True)
+            hex_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+            hex_view.setPlainText(
+                f"Offset 00000000\n{info['header_hex']}\n\n"
+                f"Printable preview:\n{info['header_text']}\n\n"
+                "Only the first 256 bytes are shown in this preview."
+            )
+
+            strings_view = QPlainTextEdit()
+            strings_view.setReadOnly(True)
+            strings_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+            if info["strings"]:
+                lines = [
+                    f"0x{item['offset']:08X}  (byte {item['offset']})  {item['text']}"
+                    for item in info["strings"]
+                ]
+                strings_view.setPlainText(
+                    f"PRINTABLE ASCII STRINGS: {len(lines)} shown\n"
+                    "Offsets are positions in the original file. This is generic text extraction, "
+                    "not a decoded script.\n\n" + "\n".join(lines)
+                )
+            else:
+                strings_view.setPlainText(
+                    "No printable ASCII strings of 4 or more characters were found."
+                )
+
+            file_tabs = QTabWidget()
+            file_tabs.addTab(overview, "Overview")
+            file_tabs.addTab(hex_view, "Hex + Text")
+            file_tabs.addTab(strings_view, f"Strings ({len(info['strings'])})")
+            self.tabs.addTab(file_tabs, path.name[:28])
+            self.tabs.setCurrentWidget(file_tabs)
             self.statusBar().showMessage(f"Inspected read-only: {path}")
         except OSError as exc:
             QMessageBox.critical(self, "Could not read file", str(exc))
@@ -149,6 +186,10 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "Select a file", "The selected item is a folder.")
 
     def show_about(self):
-        QMessageBox.about(self, "About IGI Community Studio",
-            "IGI Community Studio 0.1.0\n\nAn independent, open-source community toolkit. "
-            "Not affiliated with or endorsed by the owners of Project IGI 2.")
+        QMessageBox.about(
+            self,
+            "About IGI Community Studio",
+            "IGI Community Studio 0.2.0\n\n"
+            "An independent, open-source community toolkit. "
+            "Not affiliated with or endorsed by the owners of Project IGI 2."
+        )
