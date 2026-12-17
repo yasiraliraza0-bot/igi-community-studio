@@ -2,22 +2,22 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.15.0 — Mission Editor Studio  
+> **Current release:** 0.16.0 — Mission Objectives & Templates  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
 
-## New in 0.15.0
+## New in 0.16.0
 
-### Mission Editor Studio
-- Interactive 2D planning canvas with draggable mission zones.
-- Zone types: Start, Objective, Extraction, Checkpoint, Area, Support and Other.
-- Edit zone names and planning notes; connect zones with optional labels.
-- Save and reopen mission maps as JSON.
-- Validate zone IDs, names, positions and connection references.
-- Export a standalone SVG map for documentation and sharing.
-- Supports up to 100 zones and 300 connections per map.
-- This is a visual planning tool. It does not generate terrain, compile proprietary mission files or change game assets.
+### Mission Objectives & Templates
+- Add structured primary, secondary, optional and narrative objectives.
+- Track priority (Low, Normal, High) and status (Planned, In Design, Ready, Done).
+- Link each objective to a mission zone or leave it unassigned.
+- Edit, remove and export objectives to CSV.
+- Export a Markdown mission brief containing zones, connections and objectives.
+- Start from Linear, Branching or Exploration planning templates.
+- Existing 0.15.0 mission-map JSON files remain compatible; missing objective lists are initialized when opened.
+- All features create planning metadata only. They do not compile proprietary mission files or alter game assets.
 
 ## Existing features
 
@@ -31,6 +31,7 @@ This project is not affiliated with, endorsed by, or sponsored by the owners of 
 - Asset Library with tags, notes, search and collections.
 - Mod Packaging Studio with generic manifests, dependencies, hashes and ZIP export.
 - Community Mod Hub with local profiles, filters, favorites, JSON import/export and CSV export.
+- Mission Editor Studio with draggable zones, labeled connections, JSON and SVG export.
 
 ## Read-only design and accuracy
 - Original source files are never patched, replaced or deleted.
@@ -84,6 +85,7 @@ igi-community-studio/
 
 ## Roadmap
 - [x] 0.15.0 — Visual mission canvas, zones, labeled connections, JSON and SVG export.
+- [x] 0.16.0 — Objective tracker, zone linking, starter templates, CSV and Markdown brief exports.
 - [ ] Later — Format research, richer preview workflows and carefully validated mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
