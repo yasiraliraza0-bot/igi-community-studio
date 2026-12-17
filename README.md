@@ -2,10 +2,19 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.19.0 — Visual Campaign Flowchart  
+> **Current release:** 0.20.0 — Interactive Campaign Graph  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.20.0
+
+### Interactive Campaign Graph
+- Drag mission cards to arrange the campaign visually.
+- Ctrl-click two cards and create a labeled branch directly on the graph.
+- Add and remove missions from the graph; removing a mission also removes its links but never deletes its mission-design file.
+- Save custom node positions in the campaign JSON and restore them when reopened.
+- Auto Arrange resets the graph to its generated layout.
 
 ## New in 0.19.0
 
@@ -118,6 +127,7 @@ igi-community-studio/
 - [x] 0.17.0 — Campaign editor with mission sequencing, conditional branches and campaign brief export.
 - [x] 0.18.0 — Open, create and edit linked mission maps directly from campaign entries; detect missing references.
 - [x] 0.19.0 — Visual campaign graph with branch arrows, pan/zoom, fit-to-view and SVG export.
+- [x] 0.20.0 — Drag-and-drop mission cards, direct graph connections, graph-based mission creation/removal and saved custom layouts.
 - [ ] Later — Format research, richer preview workflows and carefully validated mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
