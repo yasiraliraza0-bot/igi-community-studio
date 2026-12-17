@@ -1,73 +1,94 @@
-"""Main window for IGI Community Studio 0.4.0 Binary Workbench."""
+"""Main window for IGI Community Studio 0.5.0 Community Workbench."""
+import csv
+import hashlib
 import json
 from pathlib import Path
-from PySide6.QtCore import Qt, QDir
-from PySide6.QtGui import QAction
+
+from PySide6.QtCore import Qt, QDir, QSettings, QUrl
+from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QFileDialog, QTreeView, QFileSystemModel, QTabWidget, QPlainTextEdit,
     QMessageBox, QSplitter, QToolBar, QAbstractItemView, QLineEdit,
-    QListWidget, QListWidgetItem, QProgressDialog
+    QListWidget, QListWidgetItem, QProgressDialog, QFrame, QGridLayout,
+    QTableWidget, QTableWidgetItem, QHeaderView, QMenu, QApplication
 )
+
 from modules.qvm_inspector import inspect_file, compare_files
 from modules.analysis_history import AnalysisHistory
 from ui.theme import APP_STYLE
 
 
+APP_VERSION = "0.5.0"
+MAX_SCAN_FILES = 500
+MAX_SCAN_BYTES = 64 * 1024 * 1024
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("IGI Community Studio — 0.4.0 Binary Workbench")
-        self.resize(1280, 820)
-        self.setMinimumSize(920, 620)
+        self.setWindowTitle(f"IGI Community Studio — {APP_VERSION}")
+        self.resize(1440, 900)
+        self.setMinimumSize(1080, 700)
+        self.setAcceptDrops(True)
+        self.settings = QSettings("IGICommunity", "IGICommunityStudio")
         self.game_directory = None
         self.last_inspection = None
         self.history = AnalysisHistory()
+        self.inventory_rows = []
         self.setStyleSheet(APP_STYLE)
         self._build_menu()
         self._build_toolbar()
         self._build_ui()
+        self._restore_workspace()
         self.refresh_history()
-        self.statusBar().showMessage("Ready • Binary Workbench • Read-only source analysis")
+        self.refresh_dashboard()
+        self.statusBar().showMessage("Ready  •  Local workspace  •  Original files remain read-only")
 
+    # ---------- Shell ----------
     def _build_menu(self):
         file_menu = self.menuBar().addMenu("&File")
-        open_action = QAction("Open folder…", self)
-        open_action.triggered.connect(self.choose_folder)
-        file_menu.addAction(open_action)
-        scan_action = QAction("Batch scan current folder…", self)
-        scan_action.triggered.connect(self.batch_scan)
-        file_menu.addAction(scan_action)
-        export_action = QAction("Export last analysis…", self)
-        export_action.triggered.connect(self.export_report)
-        file_menu.addAction(export_action)
+        self._action(file_menu, "Open folder…", self.choose_folder, "Ctrl+O")
+        self._action(file_menu, "Inspect file…", self.inspect_file_dialog, "Ctrl+I")
+        self._action(file_menu, "Batch scan folder…", self.batch_scan, "Ctrl+B")
+        self._action(file_menu, "Find duplicate files…", self.find_duplicates, "Ctrl+D")
+        self._action(file_menu, "Export latest report…", self.export_report, "Ctrl+E")
         file_menu.addSeparator()
-        exit_action = QAction("Exit", self)
-        exit_action.triggered.connect(self.close)
-        file_menu.addAction(exit_action)
+        self._action(file_menu, "Exit", self.close, "Alt+F4")
+
         tools_menu = self.menuBar().addMenu("&Tools")
-        compare_action = QAction("Compare two files…", self)
-        compare_action.triggered.connect(self.compare_dialog)
-        tools_menu.addAction(compare_action)
-        history_action = QAction("Analysis history", self)
-        history_action.triggered.connect(self.show_history)
-        tools_menu.addAction(history_action)
+        self._action(tools_menu, "Compare two files…", self.compare_dialog)
+        self._action(tools_menu, "Build file inventory…", self.build_inventory)
+        self._action(tools_menu, "Analysis history", self.show_history)
+        tools_menu.addSeparator()
+        self._action(tools_menu, "Copy last SHA-256", self.copy_last_hash)
+
         help_menu = self.menuBar().addMenu("&Help")
-        about = QAction("About", self)
-        about.triggered.connect(self.show_about)
-        help_menu.addAction(about)
+        self._action(help_menu, "Keyboard shortcuts", self.show_shortcuts)
+        self._action(help_menu, "About", self.show_about)
+
+    def _action(self, menu, title, callback, shortcut=None):
+        action = QAction(title, self)
+        if shortcut:
+            action.setShortcut(QKeySequence(shortcut))
+        action.triggered.connect(callback)
+        menu.addAction(action)
+        return action
 
     def _build_toolbar(self):
         toolbar = QToolBar("Main toolbar")
+        toolbar.setObjectName("MainToolbar")
         toolbar.setMovable(False)
+        toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         self.addToolBar(toolbar)
         for label, callback in (
-            ("📁 Open Folder", self.choose_folder),
-            ("🔎 Inspect File", self.inspect_selected),
-            ("▤ Batch Scan", self.batch_scan),
-            ("⇄ Compare", self.compare_dialog),
-            ("◷ History", self.show_history),
-            ("⬇ Export", self.export_report),
+            ("＋  Open Folder", self.choose_folder),
+            ("⌕  Inspect", self.inspect_file_dialog),
+            ("▤  Batch Scan", self.batch_scan),
+            ("◇  Duplicates", self.find_duplicates),
+            ("⇄  Compare", self.compare_dialog),
+            ("◷  History", self.show_history),
+            ("↓  Export", self.export_report),
         ):
             action = QAction(label, self)
             action.triggered.connect(callback)
@@ -75,80 +96,300 @@ class MainWindow(QMainWindow):
 
     def _build_ui(self):
         root = QWidget()
-        layout = QVBoxLayout(root)
-        layout.setContentsMargins(12, 12, 12, 12)
+        root_layout = QVBoxLayout(root)
+        root_layout.setContentsMargins(18, 14, 18, 12)
+        root_layout.setSpacing(12)
+
         header = QHBoxLayout()
-        titles = QVBoxLayout()
-        title = QLabel("IGI COMMUNITY STUDIO")
-        title.setStyleSheet("font-size: 20pt; font-weight: 700; color: #f2f5fa;")
-        subtitle = QLabel("BINARY WORKBENCH 0.4.0  •  Research, compare, search and document files")
-        subtitle.setStyleSheet("color: #9eacbd;")
-        titles.addWidget(title)
-        titles.addWidget(subtitle)
-        header.addLayout(titles)
+        branding = QVBoxLayout()
+        brand = QLabel("IGI  COMMUNITY STUDIO")
+        brand.setObjectName("BrandTitle")
+        subtitle = QLabel("COMMUNITY WORKBENCH  /  RESEARCH • ORGANIZE • CREATE")
+        subtitle.setObjectName("BrandSubtitle")
+        branding.addWidget(brand)
+        branding.addWidget(subtitle)
+        header.addLayout(branding)
         header.addStretch(1)
-        self.folder_button = QPushButton("Choose Folder")
-        self.folder_button.clicked.connect(self.choose_folder)
-        header.addWidget(self.folder_button)
-        layout.addLayout(header)
+        self.workspace_label = QLabel("No workspace selected")
+        self.workspace_label.setObjectName("WorkspacePill")
+        header.addWidget(self.workspace_label)
+        self.choose_button = QPushButton("＋  Choose Workspace")
+        self.choose_button.setObjectName("PrimaryButton")
+        self.choose_button.clicked.connect(self.choose_folder)
+        header.addWidget(self.choose_button)
+        root_layout.addLayout(header)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
-        left = QWidget()
-        left_layout = QVBoxLayout(left)
-        left_layout.setContentsMargins(0, 12, 8, 0)
-        left_layout.addWidget(QLabel("FILE EXPLORER"))
+        splitter.setChildrenCollapsible(False)
+
+        explorer = QFrame()
+        explorer.setObjectName("Panel")
+        explorer_layout = QVBoxLayout(explorer)
+        explorer_layout.setContentsMargins(12, 14, 12, 12)
+        explorer_layout.setSpacing(10)
+
+        explorer_title = QLabel("WORKSPACE EXPLORER")
+        explorer_title.setObjectName("SectionTitle")
+        explorer_layout.addWidget(explorer_title)
+
+        self.file_search = QLineEdit()
+        self.file_search.setPlaceholderText("Filter files by name…")
+        self.file_search.textChanged.connect(self._apply_file_filter)
+        explorer_layout.addWidget(self.file_search)
+
         self.file_model = QFileSystemModel(self)
         self.file_model.setFilter(QDir.Filter.AllEntries | QDir.Filter.NoDotAndDotDot)
         self.file_model.setReadOnly(True)
+        self.file_model.setNameFilterDisables(False)
+        self.file_model.setNameFilters(["*"])
         self.tree = QTreeView()
         self.tree.setModel(self.file_model)
         self.tree.setRootIsDecorated(True)
         self.tree.setAlternatingRowColors(True)
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.tree.setAnimated(True)
+        self.tree.setUniformRowHeights(True)
+        self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.tree.customContextMenuRequested.connect(self._file_context_menu)
+        self.tree.doubleClicked.connect(self._on_file_double_clicked)
         for column in (1, 2, 3):
             self.tree.hideColumn(column)
-        self.tree.doubleClicked.connect(self._on_file_double_clicked)
-        left_layout.addWidget(self.tree)
+        explorer_layout.addWidget(self.tree, 1)
 
-        right = QWidget()
-        right_layout = QVBoxLayout(right)
-        right_layout.setContentsMargins(8, 12, 0, 0)
+        explorer_actions = QHBoxLayout()
+        inspect_selected = QPushButton("Inspect Selected")
+        inspect_selected.clicked.connect(self.inspect_selected)
+        explorer_actions.addWidget(inspect_selected)
+        reveal = QPushButton("Open Location")
+        reveal.clicked.connect(self.reveal_selected)
+        explorer_actions.addWidget(reveal)
+        explorer_layout.addLayout(explorer_actions)
+
+        right_panel = QFrame()
+        right_panel.setObjectName("Panel")
+        right_layout = QVBoxLayout(right_panel)
+        right_layout.setContentsMargins(12, 12, 12, 10)
         self.tabs = QTabWidget()
-        welcome = QPlainTextEdit()
-        welcome.setReadOnly(True)
-        welcome.setPlainText(
-            "IGI COMMUNITY STUDIO — BINARY WORKBENCH 0.4.0\n\n"
-            "UNIVERSAL FILE RESEARCH\n"
-            "• Inspect QVM, BIN, DAT, PAK, EXE, DLL and other files.\n"
-            "• Browse formatted hex with offsets and ASCII.\n"
-            "• Extract and filter printable strings.\n"
-            "• Detect selected common file signatures.\n"
-            "• Compare files using SHA-256 and differing byte offsets.\n"
-            "• Batch-scan a folder (up to 500 files, 64 MiB each).\n"
-            "• Keep a local SQLite history and reopen old reports.\n"
-            "• Export JSON and TXT reports.\n\n"
-            "The database is stored in your Windows user profile under "
-            ".igi_community_studio. Source files are only read, never modified.\n\n"
-            "Signature detection is a hint, not complete format validation. "
-            "This tool does not claim to decompile undocumented QVM files."
-        )
-        self.tabs.addTab(welcome, "Welcome")
+        self.tabs.setDocumentMode(True)
+        self._build_dashboard()
         right_layout.addWidget(self.tabs)
-        splitter.addWidget(left)
-        splitter.addWidget(right)
-        splitter.setSizes([330, 900])
-        layout.addWidget(splitter, 1)
+
+        splitter.addWidget(explorer)
+        splitter.addWidget(right_panel)
+        splitter.setSizes([350, 1030])
+        root_layout.addWidget(splitter, 1)
         self.setCentralWidget(root)
 
-    def choose_folder(self):
-        folder = QFileDialog.getExistingDirectory(self, "Select a folder to explore")
-        if not folder:
+    # ---------- Dashboard ----------
+    def _metric_card(self, caption, value, note):
+        card = QFrame()
+        card.setObjectName("MetricCard")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(16, 13, 16, 13)
+        cap = QLabel(caption.upper())
+        cap.setObjectName("MetricCaption")
+        val = QLabel(value)
+        val.setObjectName("MetricValue")
+        val.setWordWrap(True)
+        detail = QLabel(note)
+        detail.setObjectName("MetricNote")
+        detail.setWordWrap(True)
+        layout.addWidget(cap)
+        layout.addWidget(val)
+        layout.addWidget(detail)
+        return card, val
+
+    def _build_dashboard(self):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(10, 12, 10, 10)
+        layout.setSpacing(14)
+
+        hero = QFrame()
+        hero.setObjectName("HeroPanel")
+        hero_layout = QHBoxLayout(hero)
+        hero_layout.setContentsMargins(22, 18, 22, 18)
+        hero_text = QVBoxLayout()
+        heading = QLabel("Your IGI modding workspace.")
+        heading.setObjectName("HeroTitle")
+        description = QLabel(
+            "Inspect files, understand your game folder, compare versions and keep research organized."
+        )
+        description.setObjectName("HeroDescription")
+        description.setWordWrap(True)
+        hero_text.addWidget(heading)
+        hero_text.addWidget(description)
+        hero_layout.addLayout(hero_text, 1)
+        launch = QPushButton("Open a File  →")
+        launch.setObjectName("PrimaryButton")
+        launch.clicked.connect(self.inspect_file_dialog)
+        hero_layout.addWidget(launch)
+        layout.addWidget(hero)
+
+        metrics = QGridLayout()
+        metrics.setSpacing(10)
+        card, self.metric_workspace = self._metric_card("Workspace", "Not set", "Choose a game or mod folder")
+        metrics.addWidget(card, 0, 0)
+        card, self.metric_analyses = self._metric_card("Saved analyses", "0", "Reports stored on this PC")
+        metrics.addWidget(card, 0, 1)
+        card, self.metric_last_file = self._metric_card("Last inspected", "None yet", "Your latest research")
+        metrics.addWidget(card, 0, 2)
+        card, self.metric_version = self._metric_card("Studio version", APP_VERSION, "Independent community project")
+        metrics.addWidget(card, 0, 3)
+        layout.addLayout(metrics)
+
+        section_row = QHBoxLayout()
+        section = QLabel("QUICK TOOLS")
+        section.setObjectName("SectionTitle")
+        section_row.addWidget(section)
+        section_row.addStretch(1)
+        layout.addLayout(section_row)
+
+        tools_grid = QGridLayout()
+        tools_grid.setSpacing(10)
+        quick_tools = [
+            ("01", "Binary Inspector", "View file metadata, hex bytes and readable strings.", self.inspect_file_dialog),
+            ("02", "Batch Scanner", "Create a searchable record of files in your workspace.", self.batch_scan),
+            ("03", "Duplicate Finder", "Find identical files using SHA-256 fingerprints.", self.find_duplicates),
+            ("04", "File Comparator", "Compare two files and locate early byte differences.", self.compare_dialog),
+            ("05", "File Inventory", "Build an exportable CSV list of workspace files.", self.build_inventory),
+            ("06", "Research History", "Reopen previous analysis reports at any time.", self.show_history),
+        ]
+        for index, (number, name, desc, callback) in enumerate(quick_tools):
+            tile = QFrame()
+            tile.setObjectName("ToolTile")
+            tile_layout = QVBoxLayout(tile)
+            tile_layout.setContentsMargins(14, 13, 14, 13)
+            num = QLabel(number)
+            num.setObjectName("TileNumber")
+            title = QLabel(name)
+            title.setObjectName("TileTitle")
+            detail = QLabel(desc)
+            detail.setObjectName("TileDescription")
+            detail.setWordWrap(True)
+            open_btn = QPushButton("Open tool  →")
+            open_btn.clicked.connect(callback)
+            tile_layout.addWidget(num)
+            tile_layout.addWidget(title)
+            tile_layout.addWidget(detail, 1)
+            tile_layout.addWidget(open_btn, 0, Qt.AlignmentFlag.AlignLeft)
+            tools_grid.addWidget(tile, index // 3, index % 3)
+        layout.addLayout(tools_grid)
+
+        recent_header = QHBoxLayout()
+        recent_label = QLabel("RECENT RESEARCH")
+        recent_label.setObjectName("SectionTitle")
+        recent_header.addWidget(recent_label)
+        recent_header.addStretch(1)
+        history_link = QPushButton("View all history  →")
+        history_link.clicked.connect(self.show_history)
+        recent_header.addWidget(history_link)
+        layout.addLayout(recent_header)
+        self.dashboard_recent = QListWidget()
+        self.dashboard_recent.setMaximumHeight(125)
+        self.dashboard_recent.itemDoubleClicked.connect(self._open_dashboard_recent)
+        layout.addWidget(self.dashboard_recent)
+        self.tabs.addTab(page, "⌂  Dashboard")
+        self.dashboard_page = page
+
+    def refresh_dashboard(self):
+        if not hasattr(self, "metric_analyses"):
             return
+        rows = self.history.list("", limit=500)
+        self.metric_workspace.setText(self.game_directory.name if self.game_directory else "Not set")
+        self.metric_analyses.setText(str(len(rows)))
+        self.metric_last_file.setText(Path(rows[0]["file_path"]).name if rows else "None yet")
+        self.dashboard_recent.clear()
+        for row in rows[:8]:
+            item = QListWidgetItem(
+                f"{Path(row['file_path']).name}     •     {row['signature']}     •     {row['analyzed_at']}"
+            )
+            item.setData(Qt.ItemDataRole.UserRole, row["id"])
+            item.setToolTip(row["file_path"] + "\nSHA-256: " + row["sha256"])
+            self.dashboard_recent.addItem(item)
+
+    def _open_dashboard_recent(self, item):
+        report = self.history.get_report(int(item.data(Qt.ItemDataRole.UserRole)))
+        if report:
+            self._add_report_tab(report, "Recent: " + report["name"])
+
+    # ---------- Workspace and explorer ----------
+    def _restore_workspace(self):
+        saved = self.settings.value("workspace_path", "", str)
+        if saved and Path(saved).is_dir():
+            self._set_workspace(saved)
+
+    def choose_folder(self):
+        start = str(self.game_directory) if self.game_directory else str(Path.home())
+        folder = QFileDialog.getExistingDirectory(self, "Choose IGI or mod workspace", start)
+        if folder:
+            self._set_workspace(folder)
+
+    def _set_workspace(self, folder):
         self.game_directory = Path(folder)
         self.tree.setRootIndex(self.file_model.setRootPath(folder))
-        self.folder_button.setText("Change Folder")
-        self.statusBar().showMessage(f"Browsing: {folder}")
+        self.settings.setValue("workspace_path", folder)
+        self.workspace_label.setText(self.game_directory.name)
+        self.choose_button.setText("Change Workspace")
+        self.statusBar().showMessage(f"Workspace opened: {folder}")
+        self.refresh_dashboard()
 
+    def _apply_file_filter(self, query):
+        pattern = f"*{query.strip()}*" if query.strip() else "*"
+        self.file_model.setNameFilters([pattern])
+
+    def _selected_path(self):
+        index = self.tree.currentIndex()
+        if not index.isValid():
+            return None
+        return Path(self.file_model.filePath(index))
+
+    def _file_context_menu(self, position):
+        path = self._selected_path()
+        if not path:
+            return
+        menu = QMenu(self)
+        inspect_action = menu.addAction("Inspect file")
+        reveal_action = menu.addAction("Open containing folder")
+        copy_action = menu.addAction("Copy full path")
+        chosen = menu.exec(self.tree.viewport().mapToGlobal(position))
+        if chosen == inspect_action and path.is_file():
+            self._inspect_path(path)
+        elif chosen == reveal_action:
+            self._reveal_path(path)
+        elif chosen == copy_action:
+            QApplication.clipboard().setText(str(path))
+
+    def _reveal_path(self, path):
+        target = path if path.is_dir() else path.parent
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(target)))
+
+    def reveal_selected(self):
+        path = self._selected_path()
+        if path:
+            self._reveal_path(path)
+
+    def _on_file_double_clicked(self, index):
+        path = Path(self.file_model.filePath(index))
+        if path.is_file():
+            self._inspect_path(path)
+
+    def inspect_selected(self):
+        path = self._selected_path()
+        if not path:
+            QMessageBox.information(self, "Select a file", "Choose a file in the workspace explorer first.")
+        elif path.is_file():
+            self._inspect_path(path)
+        else:
+            QMessageBox.information(self, "Select a file", "The selected item is a folder.")
+
+    def inspect_file_dialog(self):
+        start = str(self.game_directory) if self.game_directory else str(Path.home())
+        filename, _ = QFileDialog.getOpenFileName(self, "Choose a file to inspect", start)
+        if filename:
+            self._inspect_path(Path(filename))
+
+    # ---------- Inspection ----------
     def _add_report_tab(self, info, tab_title=None):
         self.last_inspection = info
         overview = QPlainTextEdit()
@@ -159,8 +400,8 @@ class MainWindow(QMainWindow):
             f"SIGNATURE: {info['signature']}\n"
             f"PRINTABLE STRINGS: {len(info['strings'])}"
             f"{' (limit reached)' if info.get('strings_truncated') else ''}\n\n"
-            "Read-only analysis. Signature identification is preliminary and does not "
-            "prove the complete file format."
+            "This is read-only, format-agnostic analysis. Signature identification is a preliminary hint, "
+            "not proof of a complete file format."
         )
         hex_view = QPlainTextEdit()
         hex_view.setReadOnly(True)
@@ -171,7 +412,7 @@ class MainWindow(QMainWindow):
         strings_layout = QVBoxLayout(strings_page)
         search_row = QHBoxLayout()
         search_box = QLineEdit()
-        search_box.setPlaceholderText("Search extracted strings…")
+        search_box.setPlaceholderText("Filter extracted ASCII strings…")
         count_label = QLabel()
         search_row.addWidget(search_box, 1)
         search_row.addWidget(count_label)
@@ -184,8 +425,7 @@ class MainWindow(QMainWindow):
         def refresh_strings(query=""):
             matches = [item for item in info["strings"] if query.casefold() in item["text"].casefold()]
             strings_view.setPlainText("\n".join(
-                f"0x{item['offset']:08X}  (byte {item['offset']})  {item['text']}"
-                for item in matches
+                f"0x{item['offset']:08X}  (byte {item['offset']})  {item['text']}" for item in matches
             ) or "No matching printable strings.")
             count_label.setText(f"{len(matches)} / {len(info['strings'])}")
         search_box.textChanged.connect(refresh_strings)
@@ -197,6 +437,7 @@ class MainWindow(QMainWindow):
         pages.addTab(strings_page, "String Explorer")
         self.tabs.addTab(pages, (tab_title or info["name"])[:28])
         self.tabs.setCurrentWidget(pages)
+        self.refresh_dashboard()
 
     def _inspect_path(self, path: Path, save_history=True):
         try:
@@ -205,48 +446,42 @@ class MainWindow(QMainWindow):
                 self.history.add(info)
                 self.refresh_history()
             self._add_report_tab(info)
-            self.statusBar().showMessage(f"Analyzed read-only: {path}")
-        except (OSError, PermissionError) as exc:
-            QMessageBox.critical(self, "Could not read file", str(exc))
+            self.statusBar().showMessage(f"Inspected read-only: {path}")
+        except (OSError, PermissionError, ValueError) as exc:
+            QMessageBox.critical(self, "Could not inspect file", str(exc))
 
-    def _on_file_double_clicked(self, index):
-        path = Path(self.file_model.filePath(index))
-        if path.is_file():
-            self._inspect_path(path)
-
-    def inspect_selected(self):
-        index = self.tree.currentIndex()
-        if not index.isValid():
-            QMessageBox.information(self, "Select a file", "Choose a file in the explorer first.")
-            return
-        path = Path(self.file_model.filePath(index))
-        if path.is_file():
-            self._inspect_path(path)
-        else:
-            QMessageBox.information(self, "Select a file", "The selected item is a folder.")
-
-    def batch_scan(self):
+    # ---------- Batch and duplicate research ----------
+    def _scan_candidates(self):
         if not self.game_directory or not self.game_directory.is_dir():
-            QMessageBox.information(self, "Choose a folder", "Choose a folder before starting a batch scan.")
-            return
+            QMessageBox.information(self, "Choose a workspace", "Choose a folder before starting this operation.")
+            return []
         candidates = []
+        skipped_large = 0
         for path in self.game_directory.rglob("*"):
             if path.is_file():
                 try:
-                    if path.stat().st_size <= 64 * 1024 * 1024:
+                    if path.stat().st_size <= MAX_SCAN_BYTES:
                         candidates.append(path)
+                    else:
+                        skipped_large += 1
                 except OSError:
                     continue
-                if len(candidates) >= 500:
+                if len(candidates) >= MAX_SCAN_FILES:
                     break
-        if not candidates:
-            QMessageBox.information(self, "No files found", "No readable files under the 64 MiB scan limit were found.")
+        return candidates, skipped_large
+
+    def batch_scan(self):
+        result = self._scan_candidates()
+        if not result:
             return
-        progress = QProgressDialog("Scanning files read-only…", "Cancel", 0, len(candidates), self)
-        progress.setWindowTitle("Batch Binary Scan")
+        candidates, skipped_large = result
+        if not candidates:
+            QMessageBox.information(self, "No files found", "No files under the 64 MiB scan limit were found.")
+            return
+        progress = QProgressDialog("Scanning files without modifying them…", "Cancel", 0, len(candidates), self)
+        progress.setWindowTitle("Workspace Batch Scan")
         progress.setWindowModality(Qt.WindowModality.WindowModal)
-        scanned = 0
-        failed = 0
+        scanned = failed = 0
         for index, path in enumerate(candidates):
             if progress.wasCanceled():
                 break
@@ -259,13 +494,152 @@ class MainWindow(QMainWindow):
                 failed += 1
         progress.setValue(len(candidates))
         self.refresh_history()
+        self.refresh_dashboard()
         self.statusBar().showMessage(f"Batch scan finished • {scanned} analyzed • {failed} skipped")
         QMessageBox.information(
-            self, "Batch scan complete",
-            f"Analyzed: {scanned}\nSkipped/unreadable: {failed}\n"
-            f"Candidate limit: 500 files, maximum 64 MiB each.\n"
+            self, "Batch scan finished",
+            f"Analyzed: {scanned}\nUnreadable: {failed}\nOversized skipped: {skipped_large}\n"
+            f"Candidate cap: {MAX_SCAN_FILES} files, {MAX_SCAN_BYTES // (1024 * 1024)} MiB each.\n"
             "Original files were not changed."
         )
+
+    @staticmethod
+    def _sha256_file(path):
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+
+    def find_duplicates(self):
+        result = self._scan_candidates()
+        if not result:
+            return
+        candidates, skipped_large = result
+        if not candidates:
+            QMessageBox.information(self, "No files found", "No files under the 64 MiB limit were found.")
+            return
+        progress = QProgressDialog("Hashing files to find exact duplicates…", "Cancel", 0, len(candidates), self)
+        progress.setWindowTitle("Duplicate Finder")
+        progress.setWindowModality(Qt.WindowModality.WindowModal)
+        groups = {}
+        failed = 0
+        for index, path in enumerate(candidates):
+            if progress.wasCanceled():
+                break
+            progress.setValue(index)
+            progress.setLabelText(f"Fingerprinting {path.name}")
+            try:
+                key = (path.stat().st_size, self._sha256_file(path))
+                groups.setdefault(key, []).append(str(path))
+            except OSError:
+                failed += 1
+        progress.setValue(len(candidates))
+        duplicates = [(size, digest, paths) for (size, digest), paths in groups.items() if len(paths) > 1]
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        summary = QLabel(
+            f"Found {len(duplicates)} duplicate groups • {sum(len(x[2]) for x in duplicates)} matching files • "
+            f"{failed} unreadable • {skipped_large} oversized skipped"
+        )
+        summary.setObjectName("SectionTitle")
+        layout.addWidget(summary)
+        table = QTableWidget(0, 3)
+        table.setHorizontalHeaderLabels(["Size", "SHA-256", "Matching file paths"])
+        table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        for size, digest, paths in duplicates:
+            row = table.rowCount()
+            table.insertRow(row)
+            table.setItem(row, 0, QTableWidgetItem(f"{size:,} bytes"))
+            table.setItem(row, 1, QTableWidgetItem(digest))
+            table.setItem(row, 2, QTableWidgetItem("\n".join(paths)))
+        layout.addWidget(table)
+        note = QLabel("Exact duplicates are identified by matching file size and SHA-256. No files are deleted.")
+        note.setObjectName("MutedText")
+        layout.addWidget(note)
+        self.tabs.addTab(page, "Duplicate Finder")
+        self.tabs.setCurrentWidget(page)
+        self.inventory_rows = [
+            {"size": size, "sha256": digest, "paths": paths}
+            for size, digest, paths in duplicates
+        ]
+        self.statusBar().showMessage(f"Duplicate scan complete • {len(duplicates)} duplicate groups")
+
+    # ---------- Inventory and compare ----------
+    def build_inventory(self):
+        result = self._scan_candidates()
+        if not result:
+            return
+        candidates, skipped_large = result
+        rows = []
+        progress = QProgressDialog("Building workspace inventory…", "Cancel", 0, len(candidates), self)
+        progress.setWindowTitle("File Inventory")
+        progress.setWindowModality(Qt.WindowModality.WindowModal)
+        for index, path in enumerate(candidates):
+            if progress.wasCanceled():
+                break
+            progress.setValue(index)
+            try:
+                stat = path.stat()
+                rows.append({
+                    "name": path.name, "relative_path": str(path.relative_to(self.game_directory)),
+                    "extension": path.suffix.lower() or "(none)", "size": stat.st_size,
+                    "modified": stat.st_mtime,
+                })
+            except OSError:
+                continue
+        progress.setValue(len(candidates))
+        self.inventory_rows = rows
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        top = QHBoxLayout()
+        title = QLabel(f"FILE INVENTORY  •  {len(rows)} files  •  {skipped_large} oversized skipped")
+        title.setObjectName("SectionTitle")
+        top.addWidget(title)
+        top.addStretch(1)
+        export = QPushButton("Export CSV…")
+        export.clicked.connect(self.export_inventory)
+        top.addWidget(export)
+        layout.addLayout(top)
+        table = QTableWidget(len(rows), 4)
+        table.setHorizontalHeaderLabels(["File name", "Relative path", "Type", "Size"])
+        table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        for row, item in enumerate(rows):
+            table.setItem(row, 0, QTableWidgetItem(item["name"]))
+            table.setItem(row, 1, QTableWidgetItem(item["relative_path"]))
+            table.setItem(row, 2, QTableWidgetItem(item["extension"]))
+            table.setItem(row, 3, QTableWidgetItem(f'{item["size"]:,}'))
+        layout.addWidget(table)
+        self.tabs.addTab(page, "File Inventory")
+        self.tabs.setCurrentWidget(page)
+        self.statusBar().showMessage(f"Inventory built • {len(rows)} files")
+
+    def export_inventory(self):
+        if not self.inventory_rows:
+            QMessageBox.information(self, "No inventory", "Build an inventory or duplicate report first.")
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "Export inventory", "igi_file_inventory.csv", "CSV files (*.csv)")
+        if not path:
+            return
+        try:
+            if not path.lower().endswith(".csv"):
+                path += ".csv"
+            with open(path, "w", newline="", encoding="utf-8-sig") as stream:
+                writer = csv.DictWriter(stream, fieldnames=list(self.inventory_rows[0].keys()))
+                writer.writeheader()
+                writer.writerows(self.inventory_rows)
+            self.statusBar().showMessage(f"CSV exported: {path}")
+        except OSError as exc:
+            QMessageBox.critical(self, "Export failed", str(exc))
 
     def compare_dialog(self):
         first, _ = QFileDialog.getOpenFileName(self, "Choose first file to compare")
@@ -295,15 +669,16 @@ class MainWindow(QMainWindow):
         except OSError as exc:
             QMessageBox.critical(self, "Could not compare files", str(exc))
 
+    # ---------- History and export ----------
     def refresh_history(self):
         if not hasattr(self, "history_list"):
             return
-        query = self.history_search.text() if hasattr(self, "history_search") else ""
+        query = self.history_search.text()
         self.history_list.clear()
         for row in self.history.list(query):
             label = (
-                f"#{row['id']}  {Path(row['file_path']).name}  |  "
-                f"{row['file_size']:,} bytes  |  {row['signature']}  |  {row['analyzed_at']}"
+                f"#{row['id']}   {Path(row['file_path']).name}   •   "
+                f"{row['file_size']:,} bytes   •   {row['signature']}   •   {row['analyzed_at']}"
             )
             item = QListWidgetItem(label)
             item.setData(Qt.ItemDataRole.UserRole, row["id"])
@@ -317,9 +692,12 @@ class MainWindow(QMainWindow):
             return
         self.history_page = QWidget()
         layout = QVBoxLayout(self.history_page)
+        heading = QLabel("ANALYSIS HISTORY")
+        heading.setObjectName("SectionTitle")
+        layout.addWidget(heading)
         search_row = QHBoxLayout()
         self.history_search = QLineEdit()
-        self.history_search.setPlaceholderText("Search history by path, hash or signature…")
+        self.history_search.setPlaceholderText("Search by filename, folder, SHA-256 or signature…")
         self.history_search.textChanged.connect(self.refresh_history)
         search_row.addWidget(self.history_search, 1)
         refresh = QPushButton("Refresh")
@@ -328,14 +706,14 @@ class MainWindow(QMainWindow):
         layout.addLayout(search_row)
         self.history_list = QListWidget()
         self.history_list.itemDoubleClicked.connect(self.open_history_item)
-        layout.addWidget(self.history_list)
+        layout.addWidget(self.history_list, 1)
         buttons = QHBoxLayout()
         open_button = QPushButton("Open Selected Report")
         open_button.clicked.connect(lambda: self.open_history_item(self.history_list.currentItem()))
-        clear_button = QPushButton("Clear History")
-        clear_button.clicked.connect(self.clear_history)
         buttons.addWidget(open_button)
         buttons.addStretch(1)
+        clear_button = QPushButton("Clear History")
+        clear_button.clicked.connect(self.clear_history)
         buttons.addWidget(clear_button)
         layout.addLayout(buttons)
         self.tabs.addTab(self.history_page, "Analysis History")
@@ -352,12 +730,13 @@ class MainWindow(QMainWindow):
     def clear_history(self):
         answer = QMessageBox.question(
             self, "Clear analysis history",
-            "Delete all saved analysis records from the local database? Original files are unaffected.",
+            "Delete saved analysis records from this PC? Original game files are unaffected.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
         if answer == QMessageBox.StandardButton.Yes:
             self.history.clear()
             self.refresh_history()
+            self.refresh_dashboard()
 
     def export_report(self):
         if not self.last_inspection:
@@ -391,9 +770,47 @@ class MainWindow(QMainWindow):
         except OSError as exc:
             QMessageBox.critical(self, "Export failed", str(exc))
 
+    def copy_last_hash(self):
+        if not self.last_inspection:
+            QMessageBox.information(self, "No hash available", "Inspect a file first.")
+            return
+        QApplication.clipboard().setText(self.last_inspection["sha256"])
+        self.statusBar().showMessage("SHA-256 copied to clipboard")
+
+    # ---------- Drag/drop, help ----------
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dropEvent(self, event):
+        urls = event.mimeData().urls()
+        if not urls:
+            return
+        path = Path(urls[0].toLocalFile())
+        if path.is_dir():
+            self._set_workspace(str(path))
+        elif path.is_file():
+            self._inspect_path(path)
+        event.acceptProposedAction()
+
+    def show_shortcuts(self):
+        QMessageBox.information(
+            self, "Keyboard shortcuts",
+            "Ctrl+O   Open workspace folder\n"
+            "Ctrl+I    Inspect a file\n"
+            "Ctrl+B   Batch scan workspace\n"
+            "Ctrl+D   Find duplicate files\n"
+            "Ctrl+E   Export latest report\n"
+            "Alt+F4   Exit\n\n"
+            "Tip: You can also drag a file or folder onto the application window."
+        )
+
     def show_about(self):
         QMessageBox.about(
             self, "About IGI Community Studio",
-            "IGI Community Studio 0.4.0 — Binary Workbench\n\n"
-            "Independent open-source community software. Not affiliated with the owners of Project IGI 2."
+            f"IGI Community Studio {APP_VERSION} — Community Workbench\n\n"
+            "Independent open-source community software. Not affiliated with the owners of Project IGI 2.\n"
+            "This release provides general-purpose file research tools; it is not a QVM decompiler."
         )
