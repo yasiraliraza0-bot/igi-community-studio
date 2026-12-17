@@ -2,10 +2,25 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.28.0 — Tactical VGUI UI Refinement  
+> **Current release:** 0.29.0 — Mission QA Review Board  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.29.0
+
+### Mission QA Review Board
+
+- Track up to 500 manual test cases for each mission.
+- Categorize checks as Functionality, Navigation, Visual, Audio, Performance, Compatibility or Other.
+- Set severity to Low, Medium, High or Critical.
+- Record status as Not Run, Passed, Failed or Blocked.
+- Store expected results, observed results and review notes.
+- Add, update and remove cases; view live totals by status.
+- Save reviews as separate JSON documents and export them to CSV.
+- Open the board for a selected mission from Visual Campaign Editor.
+
+Review files are separate from mission-map JSON. This is a manual QA record keeper, not an automated game test runner.
 
 ## New in 0.28.0
 
