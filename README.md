@@ -2,10 +2,19 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.34.0 — Native Environment Asset Workbench  
+> **Current release:** 0.35.0 — Terrain Data Inspector  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.35.0
+
+### Terrain Data Inspector
+- Added a dedicated inspector launched from Native Asset Workbench.
+- Inventories `.thm`, `.tmm`, `.tlm` and `.olm` files under the configured game folder (up to 5,000 entries).
+- Shows each file's extension, byte size, SHA-256, first 32 bytes and a 512-byte hex preview.
+- Keeps source data read-only and explicitly labels the current output as raw inspection.
+- Does not invent dimensions, height sample encodings, texture indices or lightmap pixel formats; a validated decoder is still required before terrain rendering/editing can be implemented.
 
 ## New in 0.34.0
 
