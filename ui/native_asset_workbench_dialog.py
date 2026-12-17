@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 
 from modules.igi2_converter_bridge import find_igi2conv, export_mef, is_environment_model
 from modules.mission_library import DEFAULT_GAME_ROOT
+from modules.terrain_inspector import scan_terrain_files, inspect_terrain_file
 
 
 class NativeAssetWorkbenchDialog(QDialog):
@@ -52,6 +53,9 @@ class NativeAssetWorkbenchDialog(QDialog):
         scan = QPushButton("SCAN MODELS")
         scan.clicked.connect(self.scan_models)
         path_row.addWidget(scan)
+        terrain = QPushButton("INSPECT TERRAIN DATA")
+        terrain.clicked.connect(self.open_terrain_inspector)
+        path_row.addWidget(terrain)
         root.addLayout(path_row)
 
         split = QSplitter(Qt.Orientation.Vertical)
@@ -146,6 +150,84 @@ class NativeAssetWorkbenchDialog(QDialog):
         count = len(self.table.selectedItems())
         self.export_button.setEnabled(count > 0)
         self.status.setText(f"{count} model(s) selected • Source files remain read-only")
+
+    def open_terrain_inspector(self):
+        if not self.game_root or not self.game_root.is_dir():
+            QMessageBox.information(self, "Select game folder", "Select the installed IGI 2 folder first.")
+            return
+        TerrainDataInspectorDialog(self.game_root, self).exec()
+
+class TerrainDataInspectorDialog(QDialog):
+    """Read-only inventory and byte-level inspection for terrain data files."""
+    def __init__(self, game_root, parent=None):
+        super().__init__(parent)
+        self.game_root = Path(game_root)
+        self.setWindowTitle("IGI Community Studio — Terrain Data Inspector")
+        self.resize(1100, 720)
+        layout = QVBoxLayout(self)
+        title = QLabel("TERRAIN DATA  /  THM · TMM · TLM · OLM")
+        title.setObjectName("PageTitle")
+        layout.addWidget(title)
+        note = QLabel("Read-only structural view. No undocumented dimensions, pixel formats, or terrain semantics are guessed.")
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        split = QSplitter(Qt.Orientation.Horizontal)
+        self.files = QTreeWidget()
+        self.files.setHeaderLabels(["File", "Type", "Size"])
+        self.files.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.files.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.files.header().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        self.files.itemSelectionChanged.connect(self.inspect_selected)
+        split.addWidget(self.files)
+        self.details = QTabWidget()
+        self.summary = QPlainTextEdit()
+        self.summary.setReadOnly(True)
+        self.hex_view = QPlainTextEdit()
+        self.hex_view.setReadOnly(True)
+        self.hex_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.details.addTab(self.summary, "File facts")
+        self.details.addTab(self.hex_view, "Hex preview")
+        split.addWidget(self.details)
+        split.setSizes([420, 680])
+        layout.addWidget(split, 1)
+        self.status = QLabel("Scanning terrain-related data files…")
+        layout.addWidget(self.status)
+        self.refresh()
+
+    def refresh(self):
+        self.files.clear()
+        try:
+            rows = scan_terrain_files(self.game_root)
+        except (OSError, ValueError) as exc:
+            self.status.setText(f"Scan failed: {exc}")
+            return
+        for path, size in rows:
+            item = QTreeWidgetItem([path.name, path.suffix.upper(), f"{size:,} bytes"])
+            item.setData(0, Qt.ItemDataRole.UserRole, str(path))
+            self.files.addTopLevelItem(item)
+        self.status.setText(f"{len(rows)} terrain/lightmap data file(s) found • No source files modified • Inventory cap: 5,000")
+
+    def inspect_selected(self):
+        item = self.files.currentItem()
+        if item is None:
+            return
+        path = Path(item.data(0, Qt.ItemDataRole.UserRole))
+        try:
+            info = inspect_terrain_file(path)
+        except (OSError, ValueError) as exc:
+            self.summary.setPlainText(f"Inspection failed: {exc}")
+            self.hex_view.clear()
+            return
+        self.summary.setPlainText(
+            f"FILE: {info['name']}\nPATH: {info['path']}\n"
+            f"TYPE: {info['extension'].upper()}\nSIZE: {info['size']:,} bytes\n"
+            f"SHA-256: {info['sha256']}\nHEADER (first 32 bytes): {info['header_hex'] or '(empty)'}\n"
+            f"PREVIEW: {info['preview_bytes']} bytes\n\n"
+            "FORMAT STATUS: Raw inspection only. This build does not claim to decode "
+            "height samples, texture indices, dimensions, or lightmap pixels."
+        )
+        self.hex_view.setPlainText(info["hex_dump"])
+        self.status.setText(f"Inspected {info['name']} • Read-only")
 
     def export_selected(self):
         selected = self.table.selectedItems()
