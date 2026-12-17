@@ -1,3 +1,10 @@
+## 0.33.0 — Automatic IGI 2 Installation Detection
+
+- Set the user's configured IGI 2 installation path as Mission Library's default location.
+- Automatically scan the configured installation when the folder exists.
+- Retain manual folder selection for moved or alternate installations.
+- Keep mission discovery read-only; no compiled mission decoding or native map editing is claimed.
+
 ## 0.29.0 — Mission QA Review Board
 
 - Added separate per-mission review documents with up to 500 manual test cases.
