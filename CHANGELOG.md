@@ -1,3 +1,11 @@
+## 0.23.0 — Campaign Readiness Dashboard
+
+- Added campaign-wide map health and objective progress calculations.
+- Added per-mission readiness states: Map ready, In progress, Blocked and No map linked.
+- Added totals for mission maps, branches and completed objectives.
+- Added a read-only dashboard and CSV export.
+- Added tests for progress aggregation, missing maps, readiness states and CSV export.
+
 # Changelog
 
 ## 0.22.0 — Visual Mission Map Preview
