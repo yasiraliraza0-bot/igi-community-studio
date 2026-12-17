@@ -1,3 +1,11 @@
+## 0.26.0 — Workbench UI Overhaul
+
+- Replaced the welcome banner and numbered dashboard tile grid with a searchable tool list.
+- Reorganized the main window into a compact workspace header, file explorer, tabbed work area and recent-analysis panel.
+- Reduced the toolbar to frequent workspace and file-research actions; all existing tools remain available through the Tools menu and Start page.
+- Replaced rounded promotional-card styling with a restrained slate workbench theme.
+- Kept the existing file analysis, history, mission, campaign, asset and packaging handlers intact.
+
 ## 0.25.0 — Advanced Mission Creation Suite
 
 - Added mission health report for zones, connections, zone types and objective progress.
