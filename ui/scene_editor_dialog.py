@@ -83,12 +83,15 @@ class SceneViewport(QWidget):
 
     def _vertices(self, obj):
         sx, sy, sz = obj["scale"]
-        if obj["type"] == "plane":
-            sx, sy, sz = sx, max(sy, 0.03), sz
-        points = [
-            (-.5,-.5,-.5),(.5,-.5,-.5),(.5,.5,-.5),(-.5,.5,-.5),
-            (-.5,-.5,.5),(.5,-.5,.5),(.5,.5,.5),(-.5,.5,.5),
-        ]
+        if obj.get("type") == "mesh":
+            points = obj.get("mesh_vertices", [])
+        else:
+            if obj["type"] == "plane":
+                sx, sy, sz = sx, max(sy, 0.03), sz
+            points = [
+                (-.5,-.5,-.5),(.5,-.5,-.5),(.5,.5,-.5),(-.5,.5,-.5),
+                (-.5,-.5,.5),(.5,-.5,.5),(.5,.5,.5),(-.5,.5,.5),
+            ]
         rx, ry, rz = [math.radians(v) for v in obj["rotation"]]
         result = []
         for x, y, z in points:
@@ -111,7 +114,7 @@ class SceneViewport(QWidget):
             p4, _ = self._project((20, 0, i))
             painter.drawLine(p1, p2)
             painter.drawLine(p3, p4)
-        faces = [(0,1,2,3),(4,5,6,7),(0,1,5,4),(2,3,7,6),(1,2,6,5),(0,3,7,4)]
+        cube_faces = [(0,1,2,3),(4,5,6,7),(0,1,5,4),(2,3,7,6),(1,2,6,5),(0,3,7,4)]
         self._projected = []
         draw_items = []
         for obj in self.objects:
@@ -120,9 +123,12 @@ class SceneViewport(QWidget):
             center, depth = self._project(obj["position"])
             self._projected.append((obj["id"], center, depth))
             color = QColor(obj.get("color", "#929783"))
+            faces = obj.get("mesh_faces", []) if obj.get("type") == "mesh" else cube_faces
             for face in faces:
+                if len(face) < 3 or any(index < 0 or index >= len(projected) for index in face):
+                    continue
                 pts = [projected[index][0] for index in face]
-                avg_depth = sum(projected[index][1] for index in face) / 4
+                avg_depth = sum(projected[index][1] for index in face) / len(face)
                 draw_items.append((avg_depth, obj, pts, color))
         for _depth, obj, pts, color in sorted(draw_items, reverse=True, key=lambda item: item[0]):
             selected = obj["id"] == self.selected_id
@@ -208,6 +214,7 @@ class SceneEditorDialog(QDialog):
             ("Save", self.save_scene), ("Save As…", self.save_scene_as),
             ("Add Box", lambda: self.add_object("box")),
             ("Add Plane", lambda: self.add_object("plane")),
+            ("Import Scenery OBJ…", self.import_scenery_obj),
             ("Duplicate", self.duplicate_selected), ("Delete", self.delete_selected),
         ]:
             action = QAction(label, self)
@@ -265,7 +272,7 @@ class SceneEditorDialog(QDialog):
         split.addWidget(right)
         split.setSizes([210, 820, 280])
         root.addWidget(split, 1)
-        self.status = QLabel("Standalone scene format • Original game files are not modified")
+        self.status = QLabel("Scenery scene workspace • OBJ imports are embedded • Native IGI 2 map files are not written")
         root.addWidget(self.status)
 
     def _refresh_tree(self):
@@ -316,6 +323,72 @@ class SceneEditorDialog(QDialog):
             obj[key] = [self.fields[group+axis].value() for axis in "xyz"]
         self._refresh_tree()
         self._select_object(obj["id"])
+
+
+    def import_scenery_obj(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Import converted environment/scenery OBJ", "",
+            "Wavefront OBJ (*.obj)"
+        )
+        if not path:
+            return
+        try:
+            vertices = []
+            faces = []
+            with Path(path).open("r", encoding="utf-8", errors="replace") as stream:
+                for line_number, raw in enumerate(stream, 1):
+                    line = raw.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    parts = line.split()
+                    if parts[0] == "v" and len(parts) >= 4:
+                        vertex = [float(parts[1]), float(parts[2]), float(parts[3])]
+                        if not all(math.isfinite(value) for value in vertex):
+                            raise ValueError(f"Non-finite vertex at line {line_number}")
+                        vertices.append(vertex)
+                        if len(vertices) > 100000:
+                            raise ValueError("OBJ exceeds the 100,000 vertex safety limit.")
+                    elif parts[0] == "f" and len(parts) >= 4:
+                        face = []
+                        for token in parts[1:]:
+                            raw_index = int(token.split("/", 1)[0])
+                            index = raw_index - 1 if raw_index > 0 else len(vertices) + raw_index
+                            if index < 0 or index >= len(vertices):
+                                raise ValueError(f"Invalid face index at line {line_number}")
+                            face.append(index)
+                        for i in range(1, len(face) - 1):
+                            faces.append([face[0], face[i], face[i + 1]])
+                        if len(faces) > 100000:
+                            raise ValueError("OBJ exceeds the 100,000 face safety limit.")
+            if not vertices or not faces:
+                raise ValueError("OBJ contains no usable vertex/face geometry.")
+            mins = [min(v[axis] for v in vertices) for axis in range(3)]
+            maxs = [max(v[axis] for v in vertices) for axis in range(3)]
+            center = [(mins[i] + maxs[i]) * 0.5 for i in range(3)]
+            extent = max(maxs[i] - mins[i] for i in range(3)) or 1.0
+            normalized = [[(v[i] - center[i]) / extent * 4.0 for i in range(3)] for v in vertices]
+            stem = Path(path).stem
+            object_id = "mesh-" + str(len(self.scene["objects"]) + 1)
+            existing = {obj["id"] for obj in self.scene["objects"]}
+            suffix = 1
+            while object_id in existing:
+                suffix += 1
+                object_id = f"mesh-{suffix}"
+            obj = {
+                "id": object_id, "name": stem, "type": "mesh",
+                "position": [0.0, 0.0, 0.0],
+                "rotation": [0.0, 0.0, 0.0],
+                "scale": [1.0, 1.0, 1.0],
+                "color": "#9a9a82",
+                "mesh_vertices": normalized, "mesh_faces": faces,
+                "source_name": Path(path).name,
+            }
+            self.scene["objects"].append(obj)
+            self._refresh_tree()
+            self._select_object(object_id)
+            self.status.setText(f"Imported scenery mesh: {stem} • {len(vertices):,} vertices • {len(faces):,} triangles")
+        except (OSError, ValueError, TypeError) as exc:
+            QMessageBox.critical(self, "OBJ import failed", str(exc))
 
     def add_object(self, kind):
         index = len(self.scene["objects"]) + 1
@@ -377,8 +450,17 @@ class SceneEditorDialog(QDialog):
                 for key in ("id", "name", "type", "position", "rotation", "scale", "color"):
                     if key not in obj:
                         raise ValueError(f"Object is missing required field: {key}")
-                if obj["type"] not in ("box", "plane"):
+                if obj["type"] not in ("box", "plane", "mesh"):
                     raise ValueError(f"Unsupported object type: {obj['type']}")
+                if obj["type"] == "mesh":
+                    vertices = obj.get("mesh_vertices")
+                    faces = obj.get("mesh_faces")
+                    if not isinstance(vertices, list) or not isinstance(faces, list) or len(vertices) > 100000 or len(faces) > 100000:
+                        raise ValueError(f"Invalid or oversized mesh data for {obj['name']}")
+                    if any(not isinstance(v, list) or len(v) != 3 or not all(math.isfinite(float(n)) for n in v) for v in vertices):
+                        raise ValueError(f"Invalid mesh vertex data for {obj['name']}")
+                    if any(not isinstance(face, list) or len(face) < 3 or any(not isinstance(i, int) or i < 0 or i >= len(vertices) for i in face) for face in faces):
+                        raise ValueError(f"Invalid mesh face data for {obj['name']}")
                 for key in ("position", "rotation", "scale"):
                     if len(obj[key]) != 3 or not all(math.isfinite(float(v)) for v in obj[key]):
                         raise ValueError(f"Invalid {key} for {obj['name']}")
