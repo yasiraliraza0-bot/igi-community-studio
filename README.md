@@ -2,22 +2,24 @@
 
 An independent, open-source desktop toolkit for exploring and creating community content for Project IGI 2.
 
-> **Status:** Early development — version 0.2.0  
-> **Current focus:** Safe, read-only file exploration and binary inspection.
+> **Current development:** 0.3.0 — Universal Binary Research Lab  
+> **Safety model:** Local, read-only analysis of source files.
 
-IGI Community Studio is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. This repository contains original tooling only; it does not distribute game assets or copyrighted game data.
+This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
 
-## Features in 0.2.0
+## Features in 0.3.0
 
-- Dark desktop interface built with PySide6.
-- Select a local game installation folder and browse files.
-- Read-only inspection showing file size and SHA-256 digest.
-- Hexadecimal preview with printable text.
-- Generic printable ASCII string extraction with byte offsets.
-- Separate Overview, Hex + Text, and Strings tabs.
-- No patching, replacing, or deleting original game files.
+- Dark PySide6 desktop interface.
+- Browse a selected local folder.
+- Inspect QVM and other binary files without relying on filename extensions.
+- Common magic-byte signature hints (not full format validation).
+- Formatted hex viewer with byte offsets and printable ASCII.
+- Generic printable ASCII string extraction with offsets and live filtering.
+- Compare two files by size, SHA-256, and first differing byte offsets.
+- Export the latest inspection as JSON or TXT.
+- Read-only analysis: source files are never modified.
 
-**Important:** String extraction is generic binary analysis. It is not QVM decompilation or verified decoding of the undocumented QVM format.
+**Limitations:** Signature matches are preliminary hints. String extraction only finds printable ASCII runs. It is not QVM decompilation, script decoding, or complete file-format identification. The hex view is limited to the first 64 KiB to keep the interface responsive.
 
 ## Requirements
 
@@ -33,16 +35,16 @@ cd igi-community-studio
 python -m venv .venv
 ```
 
-Activate the environment:
+Activate:
+
+**Windows Command Prompt**
+```bat
+.venv\Scripts\activate
+```
 
 **Windows PowerShell**
 ```powershell
 .venv\Scripts\Activate.ps1
-```
-
-**Windows Command Prompt**
-```bat
-.venv\Scripts\activate.bat
 ```
 
 Install and launch:
@@ -52,43 +54,40 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
+Run tests (install development requirements first):
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
+
 ## Project layout
 
 ```text
 igi-community-studio/
 ├── main.py
 ├── requirements.txt
-├── core/                 # Application services (planned)
 ├── ui/
-│   ├── main_window.py
-│   └── theme.py
 ├── modules/
-│   └── qvm_inspector.py
-├── plugins/              # Extension API (planned)
 ├── tests/
 └── docs/
 ```
 
 ## Roadmap
 
-- [x] 0.1.0 — Desktop shell, game-folder browser, read-only binary inspection.
-- [x] 0.2.0 — Hex/text preview and generic printable-string extraction.
-- [ ] 0.3.0 — Documented script-format research and editor foundations.
-- [ ] 0.4.0 — Asset catalog and preview support for verified formats.
-- [ ] 0.5.0 — Mission and campaign authoring research/prototypes.
-- [ ] Later — Mod packaging, community library integrations, and investigation of multiplayer compatibility options.
+- [x] 0.1.0 — Desktop shell and game-folder browser.
+- [x] 0.2.0 — Hex preview and printable-string extraction.
+- [x] 0.3.0 — Universal binary research, signatures, hex dump, comparison and report export.
+- [ ] 0.4.0 — Persistent local analysis history, richer search and verified format plugins.
+- [ ] 0.5.0 — Documented script-format research and editor foundations.
+- [ ] Later — Asset catalog, mission/campaign authoring research, and mod packaging.
 
-Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before write support is added.
+Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
 
 ## Contributing
 
-Issues and pull requests are welcome. Please:
-1. Describe the game version and file type involved.
-2. Do not upload copyrighted game files.
-3. Include sample files only when you have the right to redistribute them.
-4. Add tests for parsing or file-handling changes.
-5. Keep original game files untouched by default.
+Issues and pull requests are welcome. Please do not upload copyrighted game files. Include test fixtures only when you have permission to redistribute them. Keep original game files untouched by default.
 
 ## License
 
-This project is released under the MIT License. See [LICENSE](LICENSE). Third-party dependencies retain their own licenses.
+MIT License. See [LICENSE](LICENSE). Third-party dependencies retain their own licenses.
