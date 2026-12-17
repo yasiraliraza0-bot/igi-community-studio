@@ -2,15 +2,16 @@
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit,
     QFileDialog, QTreeWidget, QTreeWidgetItem, QPlainTextEdit, QMessageBox,
-    QSplitter, QHeaderView, QAbstractItemView, QWidget, QTabWidget
+    QSplitter, QHeaderView, QAbstractItemView, QWidget, QTabWidget, QScrollArea
 )
 
 from modules.igi2_converter_bridge import find_igi2conv, export_mef, is_environment_model
 from modules.mission_library import DEFAULT_GAME_ROOT
-from modules.terrain_inspector import scan_terrain_files, inspect_terrain_file
+from modules.terrain_inspector import scan_terrain_files, inspect_terrain_file, decode_tlm
 
 
 class NativeAssetWorkbenchDialog(QDialog):
@@ -194,17 +195,21 @@ class NativeAssetWorkbenchDialog(QDialog):
 
 
 class TerrainDataInspectorDialog(QDialog):
-    """Read-only inventory and byte-level inspection for terrain data files."""
+    """Read-only terrain inventory with validated TLM lightmap preview."""
     def __init__(self, game_root, parent=None):
         super().__init__(parent)
         self.game_root = Path(game_root)
+        self._tlm_image = None
         self.setWindowTitle("IGI Community Studio — Terrain Data Inspector")
-        self.resize(1100, 720)
+        self.resize(1180, 760)
         layout = QVBoxLayout(self)
         title = QLabel("TERRAIN DATA  /  THM · TMM · TLM · OLM")
         title.setObjectName("PageTitle")
         layout.addWidget(title)
-        note = QLabel("Read-only structural view. No undocumented dimensions, pixel formats, or terrain semantics are guessed.")
+        note = QLabel(
+            "TLM files have a validated BGRA lightmap preview. THM, TMM and OLM "
+            "remain raw-only until their layouts are verified against real samples."
+        )
         note.setWordWrap(True)
         layout.addWidget(note)
         split = QSplitter(Qt.Orientation.Horizontal)
@@ -223,8 +228,22 @@ class TerrainDataInspectorDialog(QDialog):
         self.hex_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.details.addTab(self.summary, "File facts")
         self.details.addTab(self.hex_view, "Hex preview")
+        preview_page = QWidget()
+        preview_layout = QVBoxLayout(preview_page)
+        self.preview_label = QLabel("Select a .tlm file to preview its lightmap.")
+        self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_label.setMinimumSize(280, 220)
+        self.preview_scroll = QScrollArea()
+        self.preview_scroll.setWidgetResizable(False)
+        self.preview_scroll.setWidget(self.preview_label)
+        preview_layout.addWidget(self.preview_scroll, 1)
+        self.export_png_button = QPushButton("EXPORT LIGHTMAP PREVIEW AS PNG…")
+        self.export_png_button.setEnabled(False)
+        self.export_png_button.clicked.connect(self.export_tlm_png)
+        preview_layout.addWidget(self.export_png_button)
+        self.details.addTab(preview_page, "TLM lightmap")
         split.addWidget(self.details)
-        split.setSizes([420, 680])
+        split.setSizes([420, 760])
         layout.addWidget(split, 1)
         self.status = QLabel("Scanning terrain-related data files…")
         layout.addWidget(self.status)
@@ -241,27 +260,72 @@ class TerrainDataInspectorDialog(QDialog):
             item = QTreeWidgetItem([path.name, path.suffix.upper(), f"{size:,} bytes"])
             item.setData(0, Qt.ItemDataRole.UserRole, str(path))
             self.files.addTopLevelItem(item)
-        self.status.setText(f"{len(rows)} terrain/lightmap data file(s) found • No source files modified • Inventory cap: 5,000")
+        self.status.setText(
+            f"{len(rows)} terrain/lightmap data file(s) found • "
+            "No source files modified • Inventory cap: 5,000"
+        )
 
     def inspect_selected(self):
         item = self.files.currentItem()
         if item is None:
             return
         path = Path(item.data(0, Qt.ItemDataRole.UserRole))
+        self._tlm_image = None
+        self.export_png_button.setEnabled(False)
+        self.preview_label.clear()
+        self.preview_label.setText("No decoded image preview is available for this format.")
         try:
             info = inspect_terrain_file(path)
         except (OSError, ValueError) as exc:
             self.summary.setPlainText(f"Inspection failed: {exc}")
             self.hex_view.clear()
             return
+        format_note = (
+            "FORMAT STATUS: Raw inspection only; no verified decoder is available for this extension."
+        )
+        if path.suffix.casefold() == ".tlm":
+            try:
+                decoded = decode_tlm(path)
+                image = QImage(
+                    decoded["pixels"], decoded["width"], decoded["height"],
+                    decoded["width"] * 4, QImage.Format.Format_ARGB32
+                ).copy()
+                if image.isNull():
+                    raise ValueError("Qt could not create an image from the validated pixel buffer.")
+                self._tlm_image = image
+                self.preview_label.setPixmap(QPixmap.fromImage(image))
+                self.preview_label.resize(image.size())
+                self.export_png_button.setEnabled(True)
+                format_note = (
+                    "FORMAT STATUS: Header and exact payload length validated; "
+                    "BGRA8888 lightmap decoded for preview. This is a lightmap, not terrain elevation."
+                )
+                self.details.setCurrentIndex(2)
+            except (OSError, ValueError) as exc:
+                format_note = f"TLM DECODE FAILED: {exc}"
+                self.preview_label.setText("TLM could not be decoded safely.")
         self.summary.setPlainText(
             f"FILE: {info['name']}\nPATH: {info['path']}\n"
             f"TYPE: {info['extension'].upper()}\nSIZE: {info['size']:,} bytes\n"
             f"SHA-256: {info['sha256']}\nHEADER (first 32 bytes): {info['header_hex'] or '(empty)'}\n"
-            f"PREVIEW: {info['preview_bytes']} bytes\n\n"
-            "FORMAT STATUS: Raw inspection only. This build does not claim to decode "
-            "height samples, texture indices, dimensions, or lightmap pixels."
+            f"PREVIEW: {info['preview_bytes']} bytes\n\n{format_note}"
         )
         self.hex_view.setPlainText(info["hex_dump"])
         self.status.setText(f"Inspected {info['name']} • Read-only")
 
+    def export_tlm_png(self):
+        if self._tlm_image is None:
+            return
+        current = self.files.currentItem()
+        name = Path(current.data(0, Qt.ItemDataRole.UserRole)).stem if current else "terrain_lightmap"
+        filename, _ = QFileDialog.getSaveFileName(
+            self, "Export decoded lightmap preview", f"{name}.png", "PNG image (*.png)"
+        )
+        if not filename:
+            return
+        if not filename.casefold().endswith(".png"):
+            filename += ".png"
+        if not self._tlm_image.save(filename, "PNG"):
+            QMessageBox.critical(self, "PNG export failed", "Qt could not write the PNG file.")
+            return
+        self.status.setText(f"Decoded TLM preview exported: {filename}")
