@@ -2,12 +2,12 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.11.0 — Asset Library & Collections  
+> **Current release:** 0.12.0 — Mod Packaging Studio  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
 
-## Features in 0.11.0
+## Features in 0.12.0
 
 ### Workspace and interface
 - Redesigned dark desktop UI with a dashboard, metric cards and quick-tool launcher.
@@ -41,6 +41,10 @@ This project is not affiliated with, endorsed by, or sponsored by the owners of 
 - Assign catalogued models, textures, images and audio references to individual missions.
 - Save the mission-to-asset map as JSON, reopen it later and export a Markdown asset plan.
 - Asset assignments are stored as relative paths; the workspace does not copy, convert or modify source assets.
+- Asset Library stores tags, notes and named collections for reusable local asset research.
+- Mod Packaging Studio builds generic JSON release manifests with file sizes and SHA-256 fingerprints.
+- Declares mod dependencies, validates missing/changed files and exports a ZIP containing the manifest and project files.
+- Package output is generic community packaging only; it does not compile proprietary IGI formats.
 - Image previews use formats supported by installed Qt image plugins; proprietary texture formats are listed even when no preview decoder is available.\n- Search and filter the catalog by filename/path and asset category; open selected files with the operating system.\n\n### Read-only design
 - Original source files are never patched, replaced or deleted.
 - Duplicate Finder reports matching files but never removes them.
@@ -112,6 +116,7 @@ igi-community-studio/
 - [x] 0.7.0 — Asset Browser and media catalog.
 - [x] 0.8.0 — Mod Project Builder, project validation and safe ZIP packaging.
 - [x] 0.9.0 — Mission & Campaign Designer with JSON save/load and Markdown export.\n- [x] 0.10.0 — Mission Asset Workspace with per-mission asset references and exportable plans.\n- [x] 0.11.0 — Asset Library with tags, notes, search, named collections and CSV export.
+- [x] 0.12.0 — Mod Packaging Studio with manifests, dependency declarations, file integrity checks and ZIP export.
 - [ ] Later — Format research, richer preview workflows and mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
