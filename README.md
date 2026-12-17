@@ -1,8 +1,20 @@
 # IGI Community Studio
 
+> **Current release:** 0.37.0 — Scenery OBJ Import & Mesh Editing
+
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.36.0 — TLM Lightmap Decoder & Preview  
+## New in 0.37.0
+
+### Scenery Mesh Import in 3D Scene Editor
+- Added import of converted Wavefront OBJ environment/scenery models into the standalone scene workspace.
+- Displays imported triangle meshes in the existing perspective viewport alongside primitive scenery.
+- Imported geometry is embedded in the `.igiscene` document, so reopening the scene does not depend on the original OBJ file.
+- Position, rotation and scale properties apply to imported meshes; imported meshes can be selected, duplicated and deleted.
+- OBJ parsing is bounded to 100,000 vertices and 100,000 triangles per import.
+- This edits the Studio's own scenery workspace only. It does not open or write proprietary IGI 2 map files or alter combat/mission data.
+
+> **Current release:** 0.37.0 — Scenery OBJ Import & Mesh Editing  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
