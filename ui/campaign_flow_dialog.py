@@ -1,17 +1,22 @@
-"""Read-only visual graph view for campaign mission links."""
+"""Interactive visual campaign graph with movable mission nodes."""
 from pathlib import Path
 from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtSvg import QSvgGenerator
-from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QGraphicsView, QGraphicsScene, QGraphicsRectItem, QGraphicsSimpleTextItem,
-    QFileDialog, QMessageBox)
+from PySide6.QtWidgets import (
+    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QGraphicsView,
+    QGraphicsScene, QGraphicsRectItem, QGraphicsSimpleTextItem, QGraphicsPathItem,
+    QGraphicsPolygonItem, QFileDialog, QMessageBox, QInputDialog
+)
+from modules.campaign_manager import add_mission, add_link
 
 NODE_W, NODE_H = 230, 104
 GAP_X, GAP_Y = 105, 78
+MIN_COORD, MAX_COORD = -100000.0, 100000.0
+
 
 def calculate_positions(missions, links):
-    """Place missions in order-based columns, keeping branch destinations visible."""
+    """Create a stable automatic layout for a campaign graph."""
     ordered = sorted(missions, key=lambda m: (m.get("order", 0), m.get("name", "").casefold()))
     if not ordered:
         return {}, QRectF(0, 0, 600, 360)
@@ -21,7 +26,6 @@ def calculate_positions(missions, links):
         if edge.get("from") in ids and edge.get("to") in ids:
             incoming[edge["to"]].append(edge["from"])
     depth = {}
-    # Repeated relaxation supports ordinary branches; cycles are safely bounded.
     for _ in range(len(ordered)):
         changed = False
         for mission in ordered:
@@ -46,100 +50,240 @@ def calculate_positions(missions, links):
     height = max(360, 110 + max_rows * (NODE_H + GAP_Y))
     return positions, QRectF(0, 0, width, height)
 
+
+class CampaignNodeItem(QGraphicsRectItem):
+    """Movable/selectable mission card; child labels move with the card."""
+    def __init__(self, mission, position, dialog):
+        super().__init__(QRectF(0, 0, NODE_W, NODE_H))
+        self.mission_id = mission["id"]
+        self.dialog = dialog
+        self.setPen(QPen(QColor("#477fa5"), 1.7))
+        self.setBrush(QBrush(QColor("#202d39")))
+        self.setZValue(5)
+        self.setFlags(
+            QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable
+            | QGraphicsRectItem.GraphicsItemFlag.ItemIsSelectable
+            | QGraphicsRectItem.GraphicsItemFlag.ItemSendsGeometryChanges
+        )
+        self.setPos(position)
+        title = QGraphicsSimpleTextItem(mission.get("name", "Untitled Mission"), self)
+        title.setBrush(QBrush(QColor("#f2f6fa")))
+        title.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
+        title.setPos(13, 12)
+        status = QGraphicsSimpleTextItem(
+            f'{mission.get("id", "")}  •  {mission.get("status", "Planned")}', self
+        )
+        status.setBrush(QBrush(QColor("#8fc7e8")))
+        status.setFont(QFont("Segoe UI", 8))
+        status.setPos(13, 43)
+        detail = "Mission design linked" if mission.get("mission_file") else "No mission design linked"
+        footer = QGraphicsSimpleTextItem(detail, self)
+        footer.setBrush(QBrush(QColor("#aab8c5")))
+        footer.setFont(QFont("Segoe UI", 8))
+        footer.setPos(13, 68)
+
+    def itemChange(self, change, value):
+        result = super().itemChange(change, value)
+        if change == QGraphicsRectItem.GraphicsItemChange.ItemPositionHasChanged:
+            self.dialog._node_moved(self.mission_id, self.pos())
+        return result
+
+
 class CampaignFlowDialog(QDialog):
     def __init__(self, campaign, parent=None):
         super().__init__(parent)
         self.campaign = campaign
-        self.setWindowTitle("Campaign Flowchart — " + campaign.get("title", "Campaign"))
-        self.resize(1100, 760)
+        self.campaign.setdefault("layout", {})
+        self.nodes = {}
+        self.edges = {}
+        self.edge_labels = {}
+        self.arrows = {}
+        self.setWindowTitle("Interactive Campaign Graph — " + campaign.get("title", "Campaign"))
+        self.resize(1180, 790)
         root = QVBoxLayout(self)
-        heading = QLabel("CAMPAIGN FLOWCHART  •  MISSION ROUTES & BRANCH CONDITIONS")
+        heading = QLabel("INTERACTIVE CAMPAIGN GRAPH  •  DRAG NODES, SELECT TWO, THEN CONNECT")
         heading.setObjectName("SectionTitle")
         root.addWidget(heading)
+        self.hint = QLabel("Drag mission cards to arrange them. Ctrl-click to select multiple missions.")
+        self.hint.setObjectName("MetricNote")
+        root.addWidget(self.hint)
         self.scene = QGraphicsScene(self)
         self.view = QGraphicsView(self.scene)
         self.view.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        self.view.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
+        self.view.setDragMode(QGraphicsView.DragMode.NoDrag)
         self.view.setBackgroundBrush(QBrush(QColor("#111820")))
         self.view.setViewportUpdateMode(QGraphicsView.ViewportUpdateMode.FullViewportUpdate)
         root.addWidget(self.view, 1)
         controls = QHBoxLayout()
+        add = QPushButton("＋ Add Mission")
+        connect = QPushButton("Connect Selected")
+        remove = QPushButton("Remove Selected")
+        arrange = QPushButton("Auto Arrange")
         zoom_in = QPushButton("＋ Zoom")
         zoom_out = QPushButton("－ Zoom")
         fit = QPushButton("Fit All")
         export = QPushButton("Export SVG…")
-        close = QPushButton("Close")
+        close = QPushButton("Done")
+        add.clicked.connect(self._add_mission)
+        connect.clicked.connect(self._connect_selected)
+        remove.clicked.connect(self._remove_selected)
+        arrange.clicked.connect(self._auto_arrange)
         zoom_in.clicked.connect(lambda: self.view.scale(1.2, 1.2))
         zoom_out.clicked.connect(lambda: self.view.scale(1 / 1.2, 1 / 1.2))
         fit.clicked.connect(self._fit)
         export.clicked.connect(self._export_svg)
         close.clicked.connect(self.accept)
-        for button in (zoom_in, zoom_out, fit, export, close):
+        for button in (add, connect, remove, arrange, zoom_in, zoom_out, fit, export, close):
             controls.addWidget(button)
         root.addLayout(controls)
         self._draw()
         self._fit()
 
+    def _node_moved(self, mission_id, position):
+        self.campaign["layout"][mission_id] = [float(position.x()), float(position.y())]
+        self._update_edges()
+        self._update_scene_bounds()
+
+    def _update_scene_bounds(self):
+        bounds = self.scene.itemsBoundingRect().adjusted(-90, -90, 90, 90)
+        self.scene.setSceneRect(bounds.united(QRectF(0, 0, 600, 360)))
+
+    def _edge_geometry(self, source_id, target_id):
+        source = self.nodes.get(source_id)
+        target = self.nodes.get(target_id)
+        if source is None or target is None:
+            return None
+        a = source.pos()
+        b = target.pos()
+        start = QPointF(a.x() + NODE_W, a.y() + NODE_H / 2)
+        end = QPointF(b.x(), b.y() + NODE_H / 2)
+        path = QPainterPath(start)
+        bend = (start.x() + end.x()) / 2
+        path.cubicTo(QPointF(bend, start.y()), QPointF(bend, end.y()), end)
+        direction = end - QPointF(bend, end.y())
+        length = max(1.0, (direction.x() ** 2 + direction.y() ** 2) ** 0.5)
+        ux, uy = direction.x() / length, direction.y() / length
+        base = QPointF(end.x() - ux * 13, end.y() - uy * 13)
+        perp = QPointF(-uy * 5, ux * 5)
+        return path, QPolygonF([end, base + perp, base - perp]), QPointF(bend, (start.y() + end.y()) / 2 - 20)
+
     def _draw(self):
         self.scene.clear()
+        self.nodes.clear()
+        self.edges.clear()
+        self.edge_labels.clear()
+        self.arrows.clear()
         missions = self.campaign.get("missions", [])
         links = self.campaign.get("links", [])
-        positions, bounds = calculate_positions(missions, links)
-        self.scene.setSceneRect(bounds)
-        by_id = {m["id"]: m for m in missions}
-        # Draw edges first so cards remain visually above the connectors.
-        for edge in links:
-            source, target = positions.get(edge.get("from")), positions.get(edge.get("to"))
-            if source is None or target is None:
-                continue
-            start = QPointF(source.x() + NODE_W, source.y() + NODE_H / 2)
-            end = QPointF(target.x(), target.y() + NODE_H / 2)
-            path = QPainterPath(start)
-            bend = (start.x() + end.x()) / 2
-            path.cubicTo(QPointF(bend, start.y()), QPointF(bend, end.y()), end)
-            line = self.scene.addPath(path, QPen(QColor("#69b9e7"), 2.2))
-            line.setZValue(1)
-            direction = end - QPointF(bend, end.y())
-            length = max(1.0, (direction.x() ** 2 + direction.y() ** 2) ** 0.5)
-            ux, uy = direction.x() / length, direction.y() / length
-            tip = end
-            base = QPointF(tip.x() - ux * 13, tip.y() - uy * 13)
-            perp = QPointF(-uy * 5, ux * 5)
-            arrow = QPolygonF([tip, base + perp, base - perp])
-            self.scene.addPolygon(arrow, QPen(QColor("#69b9e7")), QBrush(QColor("#69b9e7"))).setZValue(2)
-            label = str(edge.get("condition", ""))
-            text = self.scene.addSimpleText(label)
-            text.setBrush(QBrush(QColor("#d9e7f2")))
-            text.setFont(QFont("Segoe UI", 8))
-            text.setPos(bend - min(120, len(label) * 2.5), (start.y() + end.y()) / 2 - 20)
-            text.setZValue(3)
+        automatic, bounds = calculate_positions(missions, links)
+        stored = self.campaign.get("layout", {})
         for mission in missions:
-            pos = positions[mission["id"]]
-            card = self.scene.addRect(QRectF(pos.x(), pos.y(), NODE_W, NODE_H),
-                QPen(QColor("#477fa5"), 1.5), QBrush(QColor("#202d39")))
-            card.setZValue(5)
-            title = self.scene.addSimpleText(mission.get("name", "Untitled Mission"))
-            title.setBrush(QBrush(QColor("#f2f6fa")))
-            title.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
-            title.setPos(pos.x() + 13, pos.y() + 12)
-            title.setZValue(6)
-            status = self.scene.addSimpleText(f'{mission.get("id", "")}  •  {mission.get("status", "Planned")}')
-            status.setBrush(QBrush(QColor("#8fc7e8")))
-            status.setFont(QFont("Segoe UI", 8))
-            status.setPos(pos.x() + 13, pos.y() + 43)
-            status.setZValue(6)
-            path_text = mission.get("mission_file", "")
-            detail = "Mission design linked" if path_text else "No mission design linked"
-            footer = self.scene.addSimpleText(detail)
-            footer.setBrush(QBrush(QColor("#aab8c5")))
-            footer.setFont(QFont("Segoe UI", 8))
-            footer.setPos(pos.x() + 13, pos.y() + 68)
-            footer.setZValue(6)
+            saved = stored.get(mission["id"])
+            if isinstance(saved, (list, tuple)) and len(saved) == 2:
+                position = QPointF(float(saved[0]), float(saved[1]))
+            else:
+                position = automatic[mission["id"]]
+            self.nodes[mission["id"]] = CampaignNodeItem(mission, position, self)
+        for edge_index, edge in enumerate(links):
+            edge_id = str(edge_index)
+            line = QGraphicsPathItem()
+            line.setPen(QPen(QColor("#69b9e7"), 2.2))
+            line.setZValue(1)
+            arrow = QGraphicsPolygonItem()
+            arrow.setPen(QPen(QColor("#69b9e7")))
+            arrow.setBrush(QBrush(QColor("#69b9e7")))
+            arrow.setZValue(2)
+            label = QGraphicsSimpleTextItem(str(edge.get("condition", "")))
+            label.setBrush(QBrush(QColor("#d9e7f2")))
+            label.setFont(QFont("Segoe UI", 8))
+            label.setZValue(3)
+            self.scene.addItem(line)
+            self.scene.addItem(arrow)
+            self.scene.addItem(label)
+            self.edges[edge_id] = (edge["from"], edge["to"], line)
+            self.arrows[edge_id] = arrow
+            self.edge_labels[edge_id] = label
+        for node in self.nodes.values():
+            self.scene.addItem(node)
+        self._update_edges()
+        self._update_scene_bounds()
         if not missions:
-            item = self.scene.addSimpleText("No missions yet — add missions in the Campaign Editor.")
+            item = self.scene.addSimpleText("No missions yet — click Add Mission to create the first card.")
             item.setBrush(QBrush(QColor("#dce6ee")))
             item.setFont(QFont("Segoe UI", 12))
             item.setPos(40, 40)
+
+    def _update_edges(self):
+        for edge_id, (source_id, target_id, line) in self.edges.items():
+            geometry = self._edge_geometry(source_id, target_id)
+            if geometry is None:
+                continue
+            path, arrow_points, label_pos = geometry
+            line.setPath(path)
+            self.arrows[edge_id].setPolygon(arrow_points)
+            self.edge_labels[edge_id].setPos(label_pos)
+
+    def _add_mission(self):
+        name, accepted = QInputDialog.getText(self, "Add campaign mission", "Mission name:")
+        if not accepted:
+            return
+        try:
+            mission_id = add_mission(self.campaign, name)
+        except ValueError as exc:
+            QMessageBox.warning(self, "Cannot add mission", str(exc))
+            return
+        existing = [node.pos().y() for node in self.nodes.values()]
+        x = max((node.pos().x() for node in self.nodes.values()), default=55.0)
+        y = max(existing, default=55.0) + NODE_H + GAP_Y if existing else 55.0
+        self.campaign["layout"][mission_id] = [x, y]
+        self._draw()
+        self.nodes[mission_id].setSelected(True)
+        self._update_scene_bounds()
+
+    def _connect_selected(self):
+        selected = [item for item in self.scene.selectedItems() if isinstance(item, CampaignNodeItem)]
+        if len(selected) != 2:
+            QMessageBox.information(self, "Select two missions", "Ctrl-click exactly two mission cards, then choose Connect Selected.")
+            return
+        source, target = selected
+        condition, accepted = QInputDialog.getText(self, "Create campaign branch", "Branch condition:", text="Complete")
+        if not accepted:
+            return
+        try:
+            add_link(self.campaign, source.mission_id, target.mission_id, condition)
+        except ValueError as exc:
+            QMessageBox.warning(self, "Cannot connect missions", str(exc))
+            return
+        self._draw()
+        self.nodes[target.mission_id].setSelected(True)
+        self.hint.setText(f"Connected {source.mission_id} → {target.mission_id}. Drag cards to refine the layout.")
+
+    def _remove_selected(self):
+        selected = [item for item in self.scene.selectedItems() if isinstance(item, CampaignNodeItem)]
+        if not selected:
+            QMessageBox.information(self, "Select missions", "Select one or more mission cards first.")
+            return
+        names = {m["id"]: m["name"] for m in self.campaign["missions"]}
+        answer = QMessageBox.question(
+            self, "Remove selected missions",
+            "Remove " + ", ".join(names.get(item.mission_id, item.mission_id) for item in selected)
+            + " and their campaign links? Mission design JSON files will not be deleted.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        removed = {item.mission_id for item in selected}
+        self.campaign["missions"] = [m for m in self.campaign["missions"] if m["id"] not in removed]
+        self.campaign["links"] = [e for e in self.campaign["links"]
+                                  if e["from"] not in removed and e["to"] not in removed]
+        for mission_id in removed:
+            self.campaign["layout"].pop(mission_id, None)
+        self._draw()
+
+    def _auto_arrange(self):
+        self.campaign["layout"] = {}
+        self._draw()
+        self._fit()
 
     def _fit(self):
         self.view.resetTransform()
@@ -153,6 +297,7 @@ class CampaignFlowDialog(QDialog):
             return
         if not path.lower().endswith(".svg"):
             path += ".svg"
+        painter = None
         try:
             generator = QSvgGenerator()
             generator.setFileName(path)
@@ -163,6 +308,9 @@ class CampaignFlowDialog(QDialog):
             painter = QPainter(generator)
             self.scene.render(painter)
             painter.end()
+            painter = None
             QMessageBox.information(self, "Flowchart exported", "Saved: " + path)
         except (OSError, RuntimeError) as exc:
+            if painter is not None:
+                painter.end()
             QMessageBox.critical(self, "Export failed", str(exc))
