@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 )
 
 from modules.igi2_converter_bridge import find_igi2conv, export_mef, is_environment_model
+from modules.mission_library import DEFAULT_GAME_ROOT
 
 
 class NativeAssetWorkbenchDialog(QDialog):
@@ -18,7 +19,7 @@ class NativeAssetWorkbenchDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("IGI Community Studio — Native Asset Workbench")
         self.resize(1180, 760)
-        self.game_root = Path(game_root) if game_root else None
+        self.game_root = Path(game_root) if game_root else DEFAULT_GAME_ROOT
         self.converter_path = find_igi2conv(self.game_root)
         self.models = []
         self._build_ui()
@@ -78,6 +79,7 @@ class NativeAssetWorkbenchDialog(QDialog):
         buttons = QHBoxLayout()
         self.export_button = QPushButton("EXPORT SELECTED MEF → OBJ")
         self.export_button.clicked.connect(self.export_selected)
+        self.export_button.setEnabled(False)
         buttons.addWidget(self.export_button)
         buttons.addStretch(1)
         lower_widget = self._log_widget()
@@ -153,10 +155,11 @@ class NativeAssetWorkbenchDialog(QDialog):
         if not executable or not executable.is_file():
             QMessageBox.warning(self, "IGI2Conv not found", "Select the IGI2Conv executable from its official release package first.")
             return
-        output_root = Path(self.output_edit.text().strip()).expanduser()
-        if not str(output_root):
+        output_text = self.output_edit.text().strip()
+        if not output_text:
             QMessageBox.warning(self, "Choose export folder", "Choose a separate export folder.")
             return
+        output_root = Path(output_text).expanduser()
         completed = 0
         failures = 0
         for item in selected:
