@@ -1,4 +1,4 @@
-"""Main window for IGI Community Studio 0.7.0 Asset Browser."""
+"""Main window for IGI Community Studio 0.8.0 Mod Project Builder."""
 import csv
 import hashlib
 import json
@@ -18,10 +18,11 @@ from modules.qvm_inspector import inspect_file, compare_files
 from modules.analysis_history import AnalysisHistory
 from modules.checksum_manifest import create_manifest, verify_manifest
 from modules.asset_catalog import scan_assets
+from ui.mod_project_dialog import ModProjectDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.7.0"
+APP_VERSION = "0.8.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
@@ -67,6 +68,7 @@ class MainWindow(QMainWindow):
         self._action(tools_menu, "Create integrity manifest…", self.create_integrity_manifest)
         self._action(tools_menu, "Verify integrity manifest…", self.verify_integrity_manifest)
         self._action(tools_menu, "Asset Browser…", self.show_asset_browser)
+        self._action(tools_menu, "Mod Project Builder…", self.show_mod_project_builder)
 
         help_menu = self.menuBar().addMenu("&Help")
         self._action(help_menu, "Keyboard shortcuts", self.show_shortcuts)
@@ -96,6 +98,7 @@ class MainWindow(QMainWindow):
             ("↓  Export", self.export_report),
             ("✓  Integrity", self.create_integrity_manifest),
             ("▧  Asset Browser", self.show_asset_browser),
+            ("＋  Mod Project", self.show_mod_project_builder),
         ):
             action = QAction(label, self)
             action.triggered.connect(callback)
@@ -264,6 +267,7 @@ class MainWindow(QMainWindow):
             ("07", "Integrity Manifest", "Create a SHA-256 manifest to verify files later.", self.create_integrity_manifest),
             ("08", "Verify Manifest", "Check whether files still match a saved manifest.", self.verify_integrity_manifest),
             ("09", "Asset Browser", "Catalog images, textures, audio and 3D model files.", self.show_asset_browser),
+            ("10", "Mod Project Builder", "Create, validate and package a clean mod workspace.", self.show_mod_project_builder),
         ]
         for index, (number, name, desc, callback) in enumerate(quick_tools):
             tile = QFrame()
@@ -1017,6 +1021,10 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage("Integrity verification completed")
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             QMessageBox.critical(self, "Manifest verification failed", str(exc))
+
+    def show_mod_project_builder(self):
+        suggested = str(self.game_directory.parent / "IGI-Mod-Projects") if self.game_directory else None
+        ModProjectDialog(self, suggested_parent=suggested).exec()
 
     # ---------- Drag/drop, help ----------
     def dragEnterEvent(self, event):
