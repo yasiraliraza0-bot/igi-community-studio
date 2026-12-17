@@ -29,7 +29,7 @@ from ui.campaign_editor_dialog import CampaignEditorDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.19.0"
+APP_VERSION = "0.20.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
