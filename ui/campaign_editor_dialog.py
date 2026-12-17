@@ -10,6 +10,7 @@ from ui.mission_editor_studio_dialog import MissionEditorStudioDialog
 from ui.campaign_flow_dialog import CampaignFlowDialog
 from ui.campaign_map_overview_dialog import CampaignMapOverviewDialog
 from ui.campaign_readiness_dialog import CampaignReadinessDialog
+from ui.mission_review_dialog import MissionReviewDialog
 
 class CampaignEditorDialog(QDialog):
     def __init__(self, parent=None, suggested_folder=None):
@@ -76,6 +77,9 @@ class CampaignEditorDialog(QDialog):
         readiness = QPushButton("Campaign Readiness Dashboard…")
         readiness.clicked.connect(self._show_readiness)
         root.addWidget(readiness)
+        review_button = QPushButton("Mission QA Review Board…")
+        review_button.clicked.connect(self._review_selected_mission)
+        root.addWidget(review_button)
         branch = QHBoxLayout()
         self.source = QComboBox()
         self.target = QComboBox()
@@ -130,6 +134,18 @@ class CampaignEditorDialog(QDialog):
             QMessageBox.warning(self, "Cannot review campaign", "\\n".join(issues))
             return
         CampaignReadinessDialog(self.data, self).exec()
+
+    def _review_selected_mission(self):
+        mission = self._selected()
+        if not mission:
+            QMessageBox.information(self, "Select a mission", "Choose a campaign mission first.")
+            return
+        mission_file = mission.get("mission_file", "").strip()
+        review_path = Path(mission_file).with_suffix(".review.json") if mission_file else None
+        try:
+            MissionReviewDialog(mission["name"], review_path, self).exec()
+        except (OSError, ValueError, KeyError) as exc:
+            QMessageBox.critical(self, "Cannot open mission review", str(exc))
 
     def _sync_meta(self):
         self.data["title"] = self.title.text().strip() or "Untitled Campaign"
