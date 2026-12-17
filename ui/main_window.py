@@ -228,6 +228,7 @@ class MainWindow(QMainWindow):
         self.tabs = QTabWidget()
         self.tabs.setObjectName("WorkbenchTabs")
         self.tabs.setDocumentMode(True)
+        self._build_dashboard()
         root_layout.addWidget(self.tabs, 1)
         self.setCentralWidget(root)
 
