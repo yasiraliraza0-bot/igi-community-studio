@@ -9,6 +9,7 @@ def _slug(name):
     return value[:48]
 def create_project(parent,name,author="",description="",game_version="Project IGI 2",tags=""):
     base=Path(parent).expanduser().resolve()
+    base.mkdir(parents=True,exist_ok=True)
     if not base.is_dir(): raise NotADirectoryError(str(base))
     clean=name.strip()
     if not clean or len(clean)>80: raise ValueError("Project name must be 1–80 characters.")
