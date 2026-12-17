@@ -132,7 +132,7 @@ class MainWindow(QMainWindow):
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
-        workspace_bar = QWidget()
+        workspace_bar = QFrame()
         workspace_bar.setObjectName("WorkbenchHeader")
         workspace_layout = QHBoxLayout(workspace_bar)
         workspace_layout.setContentsMargins(14, 8, 14, 8)
