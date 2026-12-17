@@ -67,3 +67,38 @@ def test_analysis_history_add_search_reopen_and_clear(tmp_path: Path):
     assert history.get_report(record_id)["name"] == "sample.qvm"
     history.clear()
     assert history.list() == []
+
+
+
+def test_integrity_manifest_detects_change_and_missing(tmp_path: Path):
+    from modules.checksum_manifest import create_manifest, verify_manifest
+
+    root = tmp_path / "game"
+    root.mkdir()
+    stable = root / "stable.dat"
+    changed = root / "changed.dat"
+    missing = root / "missing.dat"
+    stable.write_bytes(b"same")
+    changed.write_bytes(b"before")
+    missing.write_bytes(b"will disappear")
+    manifest = tmp_path / "manifest.json"
+    created = create_manifest(root, manifest)
+    assert created["file_count"] == 3
+
+    changed.write_bytes(b"after")
+    missing.unlink()
+    result = verify_manifest(manifest)
+    assert result["matched"] == 1
+    assert result["changed"] == 1
+    assert result["missing"] == 1
+
+
+def test_integrity_manifest_rejects_unsupported_format(tmp_path: Path):
+    import json
+    import pytest
+    from modules.checksum_manifest import verify_manifest
+
+    manifest = tmp_path / "bad.json"
+    manifest.write_text(json.dumps({"format": "other", "version": 1, "entries": []}))
+    with pytest.raises(ValueError):
+        verify_manifest(manifest)
