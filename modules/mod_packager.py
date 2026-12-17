@@ -131,20 +131,12 @@ def export_package(project, destination, manifest=None):
     if output == root or root in output.parents:
         raise ValueError("Save the ZIP outside the project folder.")
     output.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path = root / "package_manifest.json"
-    manifest_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    try:
-        with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.write(manifest_path, Path(root.name) / "package_manifest.json")
-            for item in data["files"]:
-                rel = _safe_relative(item["path"])
-                source = (root / rel).resolve()
-                if root not in source.parents or not source.is_file():
-                    raise ValueError(f"Unsafe or missing package file: {rel}")
-                archive.write(source, Path(root.name) / rel)
-    finally:
-        try:
-            manifest_path.unlink()
-        except OSError:
-            pass
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(str(Path(root.name) / "package_manifest.json"), json.dumps(data, indent=2))
+        for item in data["files"]:
+            rel = _safe_relative(item["path"])
+            source = (root / rel).resolve()
+            if root not in source.parents or not source.is_file():
+                raise ValueError(f"Unsafe or missing package file: {rel}")
+            archive.write(source, Path(root.name) / rel)
     return {"path": str(output), "files": len(data["files"]), "size": output.stat().st_size}
