@@ -11,7 +11,7 @@ MAX_CONNECTIONS = 300
 
 def new_map(title="Untitled Mission Map"):
     return {"format": FORMAT, "version": VERSION, "title": str(title).strip()[:120] or "Untitled Mission Map",
-            "zones": [], "connections": []}
+            "zones": [], "connections": [], "objectives": []}
 
 def add_zone(data, name, zone_type="Area", x=120, y=100, notes=""):
     if not isinstance(data, dict) or data.get("format") != FORMAT:
@@ -41,6 +41,45 @@ def add_connection(data, source_id, target_id, label=""):
     if item in data["connections"]:
         raise ValueError("That connection already exists.")
     data["connections"].append(item)
+
+
+def create_template(template_name):
+    templates = {
+        "Linear": [("Start Area", "Start"), ("Primary Objective", "Objective"), ("Extraction", "Extraction")],
+        "Branching": [("Start Area", "Start"), ("Main Objective", "Objective"), ("Optional Area", "Area"), ("Extraction", "Extraction")],
+        "Exploration": [("Entry Area", "Start"), ("Checkpoint", "Checkpoint"), ("Discovery Area", "Area"), ("Exit Area", "Extraction")],
+    }
+    if template_name not in templates:
+        raise ValueError("Unknown mission map template.")
+    data = new_map(template_name + " Mission Plan")
+    previous = None
+    for index, (name, kind) in enumerate(templates[template_name]):
+        zid = add_zone(data, name, kind, 100 + (index % 2) * 250, 100 + index * 145)
+        if previous:
+            add_connection(data, previous, zid, "planned progression")
+        previous = zid
+    if template_name == "Branching":
+        add_connection(data, data["zones"][1]["id"], data["zones"][2]["id"], "optional route")
+        add_connection(data, data["zones"][2]["id"], data["zones"][3]["id"], "rejoin")
+    return data
+
+def add_objective(data, title, category="Primary", priority="Normal", status="Planned", zone_id=""):
+    if len(data.setdefault("objectives", [])) >= 200:
+        raise ValueError("Limit: 200 objectives per mission map.")
+    title = str(title).strip()
+    if not title or len(title) > 160:
+        raise ValueError("Objective title must contain 1–160 characters.")
+    if category not in ("Primary", "Secondary", "Optional", "Narrative"):
+        raise ValueError("Unknown objective category.")
+    if priority not in ("Low", "Normal", "High") or status not in ("Planned", "In Design", "Ready", "Done"):
+        raise ValueError("Unknown objective priority or status.")
+    known = {z["id"] for z in data.get("zones", [])}
+    if zone_id and zone_id not in known:
+        raise ValueError("Objective references an unknown zone.")
+    oid = "O" + str(max([int(o["id"][1:]) for o in data["objectives"] if str(o.get("id","")).startswith("O") and str(o["id"])[1:].isdigit()] or [0]) + 1)
+    data["objectives"].append({"id": oid, "title": title, "category": category, "priority": priority,
+                               "status": status, "zone_id": zone_id or "", "notes": ""})
+    return oid
 
 def validate_map(data):
     issues = []
@@ -123,4 +162,42 @@ def export_map_svg(data, destination):
     path = Path(destination).expanduser()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8")
+    return str(path)
+
+def export_objectives_csv(data, destination):
+    import csv
+    issues = validate_map(data)
+    if issues: raise ValueError("; ".join(issues))
+    path = Path(destination).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    zone_names = {z["id"]: z["name"] for z in data["zones"]}
+    with path.open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.DictWriter(stream, fieldnames=["id", "title", "category", "priority", "status", "zone", "notes"])
+        writer.writeheader()
+        for item in data.get("objectives", []):
+            writer.writerow({"id": item["id"], "title": item["title"], "category": item["category"],
+                             "priority": item["priority"], "status": item["status"],
+                             "zone": zone_names.get(item.get("zone_id", ""), ""), "notes": item.get("notes", "")})
+    return str(path)
+
+def export_mission_brief(data, destination):
+    issues = validate_map(data)
+    if issues: raise ValueError("; ".join(issues))
+    zones = {z["id"]: z for z in data["zones"]}
+    lines = ["# " + data["title"], "", "## Mission zones"]
+    for zone in data["zones"]:
+        lines.append(f"- **{zone['name']}** ({zone['type']}) — {zone.get('notes', '')}")
+    lines += ["", "## Connections"]
+    for edge in data["connections"]:
+        lines.append(f"- {zones[edge['from']]['name']} → {zones[edge['to']]['name']} — {edge.get('label', '')}")
+    lines += ["", "## Objectives"]
+    for objective in data.get("objectives", []):
+        zone = zones.get(objective.get("zone_id", ""), {})
+        suffix = f" — Zone: {zone.get('name')}" if zone else ""
+        lines.append(f"- [{objective['status']}] **{objective['title']}** ({objective['category']}, {objective['priority']}){suffix}")
+        if objective.get("notes"): lines.append(f"  - {objective['notes']}")
+    lines += ["", "---", "Planning document generated by IGI Community Studio. Not a compiled game mission."]
+    path = Path(destination).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return str(path)
