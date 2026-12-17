@@ -51,7 +51,7 @@ class MissionAssetWorkspaceDialog(QDialog):
         self.missions.currentRowChanged.connect(self.refresh_assignments)
         left.addWidget(self.missions)
         right = QVBoxLayout()
-        right_box = __import__("PySide6.QtWidgets", fromlist=["QWidget"]).QWidget()
+        right_box = QWidget()
         right_box.setLayout(right)
         right.addWidget(QLabel("AVAILABLE ASSETS"))
         self.asset_list = QListWidget()
