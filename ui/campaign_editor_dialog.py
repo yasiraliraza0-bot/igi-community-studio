@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, Q
     QAbstractItemView, QFileDialog, QMessageBox, QInputDialog)
 from modules.campaign_manager import (new_campaign, add_mission, add_link, validate_campaign,
     save_campaign, load_campaign, export_campaign_brief)
+from ui.mission_editor_studio_dialog import MissionEditorStudioDialog
 
 class CampaignEditorDialog(QDialog):
     def __init__(self, parent=None, suggested_folder=None):
@@ -55,6 +56,14 @@ class CampaignEditorDialog(QDialog):
         for label, fn in (("Add Mission", self._add), ("Update Selected", self._update), ("Remove Selected", self._remove)):
             button = QPushButton(label); button.clicked.connect(fn); row.addWidget(button)
         root.addLayout(row)
+        mission_actions = QHBoxLayout()
+        open_design = QPushButton("Open Selected Mission Design")
+        open_design.clicked.connect(self._open_selected_design)
+        create_design = QPushButton("Create / Edit Selected Mission")
+        create_design.clicked.connect(self._create_edit_selected_design)
+        mission_actions.addWidget(open_design)
+        mission_actions.addWidget(create_design)
+        root.addLayout(mission_actions)
         branch = QHBoxLayout()
         self.source = QComboBox()
         self.target = QComboBox()
@@ -154,6 +163,44 @@ class CampaignEditorDialog(QDialog):
         if issues:
             QMessageBox.warning(self, "Invalid mission", "\n".join(issues)); return
         self._refresh(mission["id"])
+
+    def _open_selected_design(self):
+        mission = self._selected()
+        if not mission:
+            QMessageBox.information(self, "Select a mission", "Choose a campaign mission first."); return
+        path = mission.get("mission_file", "")
+        if not path or not Path(path).is_file():
+            QMessageBox.warning(self, "Mission design not found", "This campaign entry has no existing mission design JSON. Use Create / Edit Selected Mission to create one.")
+            return
+        try:
+            editor = MissionEditorStudioDialog(self, suggested_folder=str(Path(path).parent))
+            editor.load_from_path(path)
+            editor.exec()
+            if editor.current_file:
+                mission["mission_file"] = editor.current_file
+                self._refresh(mission["id"])
+        except (OSError, ValueError, KeyError) as exc:
+            QMessageBox.critical(self, "Cannot open mission design", str(exc))
+
+    def _create_edit_selected_design(self):
+        mission = self._selected()
+        if not mission:
+            QMessageBox.information(self, "Select a mission", "Choose a campaign mission first."); return
+        folder = Path(mission.get("mission_file") or self.folder / "missions")
+        if folder.suffix.lower() == ".json": folder = folder.parent
+        editor = MissionEditorStudioDialog(self, suggested_folder=str(folder))
+        path = mission.get("mission_file", "")
+        if path and Path(path).is_file():
+            try: editor.load_from_path(path)
+            except (OSError, ValueError, KeyError) as exc:
+                QMessageBox.critical(self, "Cannot open mission design", str(exc)); return
+        editor.exec()
+        if editor.current_file:
+            mission["mission_file"] = editor.current_file
+            mission["status"] = "In Design" if mission["status"] == "Planned" else mission["status"]
+            self.status.setCurrentText(mission["status"])
+            self.mission_file.setText(editor.current_file)
+            self._refresh(mission["id"])
 
     def _remove(self):
         mission = self._selected()
