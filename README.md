@@ -2,10 +2,19 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.22.0 — Visual Mission Map Preview  
+> **Current release:** 0.23.0 — Campaign Readiness Dashboard  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.23.0
+
+### Campaign Readiness Dashboard
+- Review map health and objective progress across every campaign mission.
+- See mission readiness states: Map ready, In progress, Blocked or No map linked.
+- Track total branches, linked maps, objective completion and per-mission progress.
+- Inspect review notes and export the report to CSV.
+- The dashboard reads linked mission maps only; it does not change campaign or mission files.
 
 ## New in 0.22.0
 
@@ -147,7 +156,7 @@ igi-community-studio/
 - [x] 0.18.0 — Open, create and edit linked mission maps directly from campaign entries; detect missing references.
 - [x] 0.19.0 — Visual campaign graph with branch arrows, pan/zoom, fit-to-view and SVG export.
 - [x] 0.20.0 — Drag-and-drop mission cards, direct graph connections, graph-based mission creation/removal and saved custom layouts.
-- [x] 0.21.0 — Campaign-wide linked mission map audit, map statistics, validation status and CSV export.\n- [x] 0.22.0 — Read-only visual preview of linked mission maps from the campaign graph.
+- [x] 0.21.0 — Campaign-wide linked mission map audit, map statistics, validation status and CSV export.\n- [x] 0.22.0 — Read-only visual preview of linked mission maps from the campaign graph.\n- [x] 0.23.0 — Campaign readiness dashboard with map health, objective progress and CSV export.
 - [ ] Later — Format research, richer preview workflows and carefully validated mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
