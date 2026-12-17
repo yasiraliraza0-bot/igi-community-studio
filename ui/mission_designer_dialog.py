@@ -37,8 +37,10 @@ class MissionDesignerDialog(QDialog):
         self.story.setPlaceholderText("One narrative beat per line")
         self.flow = QTextEdit()
         self.flow.setPlaceholderText("Source mission | condition | destination mission")
-        for widget in (self.missions, self.objectives, self.story, self.flow):
+        for widget in (self.missions, self.objectives, self.story):
             widget.setMinimumHeight(75)
+        self.flow.setMinimumHeight(60)
+        self.flow.setMaximumHeight(75)
         form.addRow("Document / mission title", self.title)
         form.addRow("Campaign", self.campaign)
         form.addRow("Fictional setting", self.setting)
@@ -80,7 +82,8 @@ class MissionDesignerDialog(QDialog):
             self.status.setText(
                 f"Design ready • {len(self.current_data['missions'])} missions • "
                 f"{len(self.current_data['objectives'])} objectives • "
-                f"{len(self.current_data['story_beats'])} story beats"
+                f"{len(self.current_data['story_beats'])} story beats • "
+                f"{len(self.current_data.get('flow', []))} branch links"
             )
         except ValueError as exc:
             QMessageBox.warning(self, "Design needs attention", str(exc))
