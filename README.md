@@ -2,10 +2,20 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.17.0 — Visual Campaign Editor  
+> **Current release:** 0.18.0 — Connected Campaign & Mission Workflow  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.18.0
+
+### Connected Campaign & Mission Workflow
+- Open a mission design directly from its campaign entry.
+- Create a new mission map or edit an existing linked map from the campaign editor.
+- Automatically attach a saved mission-map path to its campaign entry.
+- Campaign validation now flags missing linked mission design files.
+- Mission Editor Studio can load a supplied path and saves back to the current file by default.
+- These are local planning documents; no proprietary game mission data is compiled or modified.
 
 ## New in 0.17.0
 
@@ -41,7 +51,7 @@ This project is not affiliated with, endorsed by, or sponsored by the owners of 
 - Mod Packaging Studio with generic manifests, dependencies, hashes and ZIP export.
 - Community Mod Hub with local profiles, filters, favorites, JSON import/export and CSV export.
 - Mission Editor Studio with draggable zones, labeled connections, JSON and SVG export.
-- Visual Campaign Editor for multi-mission sequencing, branching, validation and campaign briefs.
+- Visual Campaign Editor for multi-mission sequencing, branching, validation and campaign briefs, now connected to Mission Editor Studio.
 
 ## Read-only design and accuracy
 - Original source files are never patched, replaced or deleted.
@@ -97,6 +107,7 @@ igi-community-studio/
 - [x] 0.15.0 — Visual mission canvas, zones, labeled connections, JSON and SVG export.
 - [x] 0.16.0 — Objective tracker, zone linking, starter templates, CSV and Markdown brief exports.
 - [x] 0.17.0 — Campaign editor with mission sequencing, conditional branches and campaign brief export.
+- [x] 0.18.0 — Open, create and edit linked mission maps directly from campaign entries; detect missing references.
 - [ ] Later — Format research, richer preview workflows and carefully validated mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
