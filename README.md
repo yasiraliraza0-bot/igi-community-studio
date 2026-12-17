@@ -167,6 +167,7 @@ All tools operate locally. Rename is the only feature that changes source filena
 - Community Mod Hub with local profiles, filters, favorites, JSON import/export and CSV export.
 - Mission Editor Studio with draggable zones, labeled connections, JSON and SVG export.
 - Visual Campaign Editor for multi-mission sequencing, branching, validation and campaign briefs, connected to Mission Editor Studio, with a visual campaign flowchart and SVG export.
+- Mission QA Review Board for per-mission manual test cases, severity tracking, result notes, JSON persistence and CSV reports.
 
 ## Read-only design and accuracy
 - Original source files are never patched, replaced or deleted.
