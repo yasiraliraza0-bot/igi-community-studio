@@ -1,4 +1,4 @@
-"""Main window for IGI Community Studio 0.26.0 Workbench UI."""
+"""Main window for IGI Community Studio 0.29.0."""
 import csv
 import hashlib
 import json
