@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QGraphicsPolygonItem, QFileDialog, QMessageBox, QInputDialog
 )
 from modules.campaign_manager import add_mission, add_link
+from ui.mission_map_preview_dialog import MissionMapPreviewDialog
 
 NODE_W, NODE_H = 230, 104
 GAP_X, GAP_Y = 105, 78
@@ -152,6 +153,7 @@ class CampaignFlowDialog(QDialog):
         controls = QHBoxLayout()
         add = QPushButton("＋ Add Mission")
         connect = QPushButton("Connect Selected")
+        preview = QPushButton("Preview Selected Map")
         remove = QPushButton("Remove Selected")
         arrange = QPushButton("Auto Arrange")
         zoom_in = QPushButton("＋ Zoom")
@@ -161,6 +163,7 @@ class CampaignFlowDialog(QDialog):
         close = QPushButton("Done")
         add.clicked.connect(self._add_mission)
         connect.clicked.connect(self._connect_selected)
+        preview.clicked.connect(self._preview_selected_map)
         remove.clicked.connect(self._remove_selected)
         arrange.clicked.connect(self._auto_arrange)
         zoom_in.clicked.connect(lambda: self.view.scale(1.2, 1.2))
@@ -168,11 +171,23 @@ class CampaignFlowDialog(QDialog):
         fit.clicked.connect(self._fit)
         export.clicked.connect(self._export_svg)
         close.clicked.connect(self.accept)
-        for button in (add, connect, remove, arrange, zoom_in, zoom_out, fit, export, close):
+        for button in (add, connect, preview, remove, arrange, zoom_in, zoom_out, fit, export, close):
             controls.addWidget(button)
         root.addLayout(controls)
         self._draw()
         self._fit()
+
+    def _preview_selected_map(self):
+        selected = [item for item in self.scene.selectedItems() if isinstance(item, CampaignNodeItem)]
+        if len(selected) != 1:
+            QMessageBox.information(self, "Select one mission", "Select exactly one mission card to preview its linked map.")
+            return
+        mission = next((item for item in self.campaign.get("missions", [])
+                        if item.get("id") == selected[0].mission_id), None)
+        if mission is None:
+            QMessageBox.warning(self, "Mission unavailable", "The selected campaign mission could not be found.")
+            return
+        MissionMapPreviewDialog(mission, self).exec()
 
     def _node_moved(self, mission_id, position):
         self.campaign["layout"][mission_id] = [float(position.x()), float(position.y())]
