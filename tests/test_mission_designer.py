@@ -1,6 +1,6 @@
 from pathlib import Path
 import pytest
-from modules.mission_designer import build_design, validate_design, save_design, load_design, export_markdown
+from modules.mission_designer import build_design, validate_design, save_design, load_design, export_markdown, export_flowchart
 
 def sample():
     return build_design("Operation Northstar", "Cold Front", "Fictional mountain region",
@@ -31,3 +31,25 @@ def test_export_markdown(tmp_path):
 def test_mission_limit():
     with pytest.raises(ValueError):
         build_design("Title", "", "", "", "\n".join(str(i) for i in range(51)), "", "")
+
+
+def test_branching_flow_validation_and_export(tmp_path):
+    data = build_design("Operation Northstar", "Cold Front", "", "", 
+        "Arrival\\nExtraction\\nAlternate Route", "", "",
+        "Arrival | archive secured | Extraction\\nArrival | route blocked | Alternate Route")
+    assert validate_design(data) == []
+    path = tmp_path / "flow.mmd"
+    export_flowchart(data, path)
+    output = path.read_text(encoding="utf-8")
+    assert "Arrival" in output
+    assert "archive secured" in output
+    assert "Alternate Route" in output
+
+def test_rejects_unknown_flow_mission():
+    data = sample()
+    data["flow"] = [{"from": "Arrival", "condition": "complete", "to": "Unknown Level"}]
+    assert any("unknown mission" in issue.lower() for issue in validate_design(data))
+
+def test_rejects_malformed_flow_line():
+    with pytest.raises(ValueError):
+        build_design("Title", "", "", "", "Arrival\\nExit", "", "", "Arrival -> Exit")
