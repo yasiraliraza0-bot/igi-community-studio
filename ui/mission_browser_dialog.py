@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFileDialog,
     QTableWidget, QTableWidgetItem, QHeaderView, QPlainTextEdit, QSplitter,
-    QMessageBox
+    QMessageBox, QWidget
 )
 
 from modules.mission_library import discover_missions
@@ -59,7 +59,7 @@ class MissionBrowserDialog(QDialog):
         self.details.setReadOnly(True)
         self.details.setPlaceholderText("Select a mission to inspect its folder and available level files.")
         right.addWidget(self.details, 1)
-        right_widget = __import__("PySide6.QtWidgets", fromlist=["QWidget"]).QWidget()
+        right_widget = QWidget()
         right_widget.setLayout(right)
         split.addWidget(right_widget)
         split.setSizes([650, 430])
