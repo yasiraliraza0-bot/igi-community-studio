@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 )
 
 from modules.mission_library import discover_missions
+from ui.qsc_source_viewer_dialog import QscSourceViewerDialog
 
 
 class MissionBrowserDialog(QDialog):
@@ -59,6 +60,10 @@ class MissionBrowserDialog(QDialog):
         self.details.setReadOnly(True)
         self.details.setPlaceholderText("Select a mission to inspect its folder and available level files.")
         right.addWidget(self.details, 1)
+        self.open_source_button = QPushButton("OPEN READABLE QSC SOURCE")
+        self.open_source_button.setEnabled(False)
+        self.open_source_button.clicked.connect(self.open_source)
+        right.addWidget(self.open_source_button)
         right_widget = QWidget()
         right_widget.setLayout(right)
         split.addWidget(right_widget)
@@ -66,7 +71,7 @@ class MissionBrowserDialog(QDialog):
         layout.addWidget(split, 1)
 
         footer = QLabel(
-            "Read-only inventory. This version does not decode objects.qvm or render/edit native IGI 2 geometry."
+            "Read-only inventory and source viewer. Compiled objects.qvm files are not decoded or rendered."
         )
         footer.setWordWrap(True)
         layout.addWidget(footer)
@@ -101,18 +106,44 @@ class MissionBrowserDialog(QDialog):
             f"Found {len(self.missions)} mission folders under the selected installation.\n"
             "Select a row to inspect the files present in that mission."
         )
+        self.open_source_button.setEnabled(False)
 
     def show_selected(self):
         row = self.table.currentRow()
         if row < 0 or row >= len(self.missions):
+            self.open_source_button.setEnabled(False)
             return
         mission = self.missions[row]
+        source_names = [name for name in mission["files"] if name.casefold() in {"objects.qsc", "mission.qsc"}]
+        self.open_source_button.setEnabled(bool(source_names))
         self.details.setPlainText(
             f"MISSION: {mission['name']}\n"
             f"GROUP: {mission['group']}\n"
             f"FOLDER: {mission['path']}\n\n"
             "LEVEL FILES:\n" + "\n".join("  " + name for name in mission["files"]) + "\n\n"
-            "SOURCE OBJECT FILE: " + ("Present" if mission["has_source"] else "Not found") + "\n"
+            "READABLE QSC SOURCE: " + (", ".join(source_names) if source_names else "Not found") + "\n"
             "COMPILED OBJECT FILE: " + ("Present" if mission["has_compiled"] else "Not found") + "\n\n"
-            "The compiled object format is not decoded by this browser. No mission files were changed."
+            "Only readable QSC text can be previewed. No mission files are changed."
         )
+
+    def open_source(self):
+        row = self.table.currentRow()
+        if row < 0 or row >= len(self.missions):
+            return
+        mission = self.missions[row]
+        candidates = [
+            Path(mission["path"]) / name
+            for name in ("objects.qsc", "mission.qsc")
+            if (Path(mission["path"]) / name).is_file()
+        ]
+        if not candidates:
+            QMessageBox.information(self, "No readable source", "This mission folder has no recognized QSC source file.")
+            return
+        if len(candidates) == 1:
+            QscSourceViewerDialog(candidates[0], self).exec()
+            return
+        names = [path.name for path in candidates]
+        from PySide6.QtWidgets import QInputDialog
+        selected, ok = QInputDialog.getItem(self, "Choose source file", "Readable source:", names, 0, False)
+        if ok:
+            QscSourceViewerDialog(candidates[names.index(selected)], self).exec()
