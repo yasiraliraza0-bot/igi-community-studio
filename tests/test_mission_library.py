@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from modules.mission_library import discover_missions
+from modules.mission_library import DEFAULT_GAME_ROOT, discover_missions
 
 
 def test_discovers_mission_files_from_game_root(tmp_path):
@@ -35,3 +35,7 @@ def test_reports_missing_missions_directory(tmp_path):
         pass
     else:
         raise AssertionError("Expected missing missions folder to be reported")
+
+
+def test_default_game_root_matches_configured_installation():
+    assert str(DEFAULT_GAME_ROOT) == r"C:\MagiPacks\Project IGI 2 - Covert Strike"
