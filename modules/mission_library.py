@@ -24,7 +24,7 @@ def discover_missions(root):
             )
 
     results = []
-    for directory in sorted((p for p in missions_root.rglob("*") if p.is_dir()), key=lambda p: str(p).casefold()):
+    for directory in sorted([missions_root] + [p for p in missions_root.rglob("*") if p.is_dir()], key=lambda p: str(p).casefold()):
         try:
             files = [p for p in directory.iterdir() if p.is_file() and p.name.casefold() in MISSION_FILENAMES]
         except OSError:
