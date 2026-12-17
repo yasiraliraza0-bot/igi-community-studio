@@ -2,12 +2,12 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.5.0 — Community Workbench  
+> **Current release:** 0.6.0 — Integrity & Research Tools  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
 
-## Features in 0.5.0
+## Features in 0.6.0
 
 ### Workspace and interface
 - Redesigned dark desktop UI with a dashboard, metric cards and quick-tool launcher.
@@ -28,6 +28,9 @@ This project is not affiliated with, endorsed by, or sponsored by the owners of 
 - Persistent local SQLite analysis history; search records and reopen reports.
 - Export the latest analysis as JSON or TXT.
 - Copy a file's SHA-256 fingerprint to the clipboard.
+- Export extracted printable strings to TXT or CSV.
+- Create SHA-256 integrity manifests for up to 5,000 files (maximum 256 MiB per file).
+- Verify a saved manifest later to identify matching, changed, or missing files.
 
 ### Read-only design
 - Original source files are never patched, replaced or deleted.
@@ -96,7 +99,8 @@ igi-community-studio/
 - [x] 0.3.0 — Universal binary analysis, signatures, comparison and report export.
 - [x] 0.4.0 — Persistent local history, batch scanning and searchable reports.
 - [x] 0.5.0 — Dashboard redesign, workspace preferences, drag/drop, duplicate finder and CSV inventory.
-- [ ] 0.6.0 — Verified format profiles and structured binary research.
+- [x] 0.6.0 — SHA-256 integrity manifests, verification and string export.
+- [ ] 0.7.0 — Verified format profiles and structured binary research.
 - [ ] Later — Asset catalog, mission/campaign authoring research and mod packaging.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
