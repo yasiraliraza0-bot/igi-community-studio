@@ -1,3 +1,13 @@
+## 0.29.0 — Mission QA Review Board
+
+- Added separate per-mission review documents with up to 500 manual test cases.
+- Added test categories, severity levels and Not Run / Passed / Failed / Blocked states.
+- Added expected-result, observed-result and notes fields for each case.
+- Added case creation, editing, deletion and live status totals.
+- Added JSON persistence and CSV export.
+- Connected the review board to the selected mission in Visual Campaign Editor.
+- Review records are stored separately from mission maps and never modify game files.
+
 ## 0.28.0 — Tactical VGUI UI Refinement
 
 - Replaced generic typography with installed-font selection for technical headings, body UI and monospace readouts.
