@@ -1,0 +1,71 @@
+"""Mission and campaign design-document helpers; no game-file compilation."""
+import json
+from pathlib import Path
+
+FORMAT = "igi-community-design"
+VERSION = 1
+
+def build_design(title, campaign, setting, summary, missions_text, objectives_text, story_text):
+    missions = [x.strip() for x in missions_text.splitlines() if x.strip()]
+    objectives = [x.strip() for x in objectives_text.splitlines() if x.strip()]
+    beats = [x.strip() for x in story_text.splitlines() if x.strip()]
+    if not title.strip():
+        raise ValueError("Mission title is required.")
+    if not missions:
+        missions = [title.strip()]
+    if len(missions) > 50 or len(objectives) > 100 or len(beats) > 100:
+        raise ValueError("Limit: 50 missions and 100 objectives or story beats.")
+    return {
+        "format": FORMAT, "version": VERSION, "document_type": "campaign",
+        "title": title.strip()[:120], "campaign": campaign.strip()[:120],
+        "setting": setting.strip()[:500], "summary": summary.strip()[:3000],
+        "missions": missions, "objectives": objectives, "story_beats": beats
+    }
+
+def validate_design(data):
+    issues = []
+    if not isinstance(data, dict) or data.get("format") != FORMAT:
+        return ["Not an IGI Community Studio design document."]
+    if data.get("version") != VERSION:
+        issues.append("Unsupported design document version.")
+    if not isinstance(data.get("title"), str) or not data["title"].strip():
+        issues.append("Mission title is missing.")
+    for key, limit in (("missions", 50), ("objectives", 100), ("story_beats", 100)):
+        value = data.get(key)
+        if not isinstance(value, list) or len(value) > limit or any(not isinstance(x, str) for x in value):
+            issues.append(f"{key} must be a list of up to {limit} text entries.")
+    return issues
+
+def save_design(data, destination):
+    issues = validate_design(data)
+    if issues:
+        raise ValueError("; ".join(issues))
+    path = Path(destination).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    return str(path)
+
+def load_design(source):
+    data = json.loads(Path(source).expanduser().read_text(encoding="utf-8"))
+    issues = validate_design(data)
+    if issues:
+        raise ValueError("; ".join(issues))
+    return data
+
+def export_markdown(data, destination):
+    issues = validate_design(data)
+    if issues:
+        raise ValueError("; ".join(issues))
+    lines = ["# " + data["title"], "", "**Campaign:** " + (data.get("campaign") or "Standalone"),
+             "", "## Setting", data.get("setting", ""), "", "## Summary", data.get("summary", ""),
+             "", "## Mission order"]
+    lines.extend(f"{i}. {item}" for i, item in enumerate(data["missions"], 1))
+    lines += ["", "## Objectives"]
+    lines.extend(f"- {item}" for item in data["objectives"])
+    lines += ["", "## Story beats"]
+    lines.extend(f"- {item}" for item in data["story_beats"])
+    lines += ["", "---", "Design document created with IGI Community Studio. This is planning material, not a compiled game mission."]
+    path = Path(destination).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return str(path)
