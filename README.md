@@ -2,10 +2,19 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.16.0 — Mission Objectives & Templates  
+> **Current release:** 0.17.0 — Visual Campaign Editor  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.17.0
+
+### Visual Campaign Editor
+- Organize multiple mission design JSON files into one campaign plan.
+- Set mission order, status, notes and optional mission-file references.
+- Add conditional campaign branches between missions.
+- Validate campaign references and export a Markdown campaign brief.
+- Campaign files store planning metadata and references only; they do not compile or modify game missions.
 
 ## New in 0.16.0
 
@@ -32,6 +41,7 @@ This project is not affiliated with, endorsed by, or sponsored by the owners of 
 - Mod Packaging Studio with generic manifests, dependencies, hashes and ZIP export.
 - Community Mod Hub with local profiles, filters, favorites, JSON import/export and CSV export.
 - Mission Editor Studio with draggable zones, labeled connections, JSON and SVG export.
+- Visual Campaign Editor for multi-mission sequencing, branching, validation and campaign briefs.
 
 ## Read-only design and accuracy
 - Original source files are never patched, replaced or deleted.
@@ -86,6 +96,7 @@ igi-community-studio/
 ## Roadmap
 - [x] 0.15.0 — Visual mission canvas, zones, labeled connections, JSON and SVG export.
 - [x] 0.16.0 — Objective tracker, zone linking, starter templates, CSV and Markdown brief exports.
+- [x] 0.17.0 — Campaign editor with mission sequencing, conditional branches and campaign brief export.
 - [ ] Later — Format research, richer preview workflows and carefully validated mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
