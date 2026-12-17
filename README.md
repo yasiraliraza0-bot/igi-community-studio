@@ -2,10 +2,22 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.30.0 — Standalone 3D Scene Editor  
+> **Current release:** 0.31.0 — IGI 2 Mission Library  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.31.0
+
+### IGI 2 Mission Library
+
+- Select an installed IGI 2 game folder or its `missions` folder.
+- Scan nested mission folders and list folders containing recognized mission/object files.
+- Show each mission folder, its group, and whether readable source or compiled object files are present.
+- Inspect the selected mission's local folder path and file inventory.
+- The browser is read-only and does not modify game files.
+
+**Compatibility boundary:** this release does not decode compiled `objects.qvm`, render original IGI 2 maps, or edit native mission geometry. It inventories files only. The standalone 3D Scene Editor still uses `.igiscene` files. Native map support requires a validated parser and representative format documentation; the demo's readable `objects.qsc` is not proof that every stock mission has editable source.
 
 ## New in 0.30.0
 
@@ -242,6 +254,7 @@ igi-community-studio/
 - [x] 0.21.0 — Campaign-wide linked mission map audit, map statistics, validation status and CSV export.\n- [x] 0.22.0 — Read-only visual preview of linked mission maps from the campaign graph.\n- [x] 0.23.0 — Campaign readiness dashboard with map health, objective progress and CSV export.
 - [x] 0.26.0 — Workbench UI overhaul: compact explorer, searchable tool list, recent analysis and reduced toolbar.\n- [x] 0.28.0 — Tactical VGUI UI Refinement: icon-led actions, font roles, functional workspace start page and status bar.\n- [x] 0.27.0 — IGI Field Workstation: grouped module navigation, dockable operations panel, operational overview and saved layout.\n- [x] 0.25.0 — Advanced Mission Creation Suite with health reports, connectivity and objective audits, auto-layout, variants, batch validation, map comparison and dossier exports.\n- [x] 0.24.0 — Ten-tool Creator & Modding Toolkit for workspace reports, asset comparison, batch rename, backups, dependency analysis, release readiness and project journaling.
 - [x] 0.30.0 — Standalone 3D scene editor with perspective viewport, scene hierarchy, primitive creation, transforms and JSON scene persistence.
+- [x] 0.31.0 — Read-only IGI 2 mission folder browser with source/compiled file inventory.
 - [ ] Later — Research native IGI 2 level structures and build import/export only after validating real SDK samples and format documentation.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
