@@ -228,7 +228,7 @@ class SceneEditorDialog(QDialog):
 
         center = QWidget()
         center_layout = QVBoxLayout(center)
-        self.viewport = SceneViewport()
+        self.viewport = SceneViewport(self)
         self.viewport.set_scene(self.scene["objects"])
         self.viewport.selection_changed.connect(self._select_object)
         center_layout.addWidget(self.viewport, 1)
@@ -319,6 +319,9 @@ class SceneEditorDialog(QDialog):
 
     def add_object(self, kind):
         index = len(self.scene["objects"]) + 1
+        existing_ids = {item["id"] for item in self.scene["objects"]}
+        while f"{kind}-{index}" in existing_ids:
+            index += 1
         obj = {"id": f"{kind}-{index}", "name": f"{kind.title()} {index:02d}",
                "type": kind, "position": [0.0, 0.5, 0.0],
                "rotation": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0],
@@ -333,7 +336,11 @@ class SceneEditorDialog(QDialog):
         if not obj:
             return
         clone = json.loads(json.dumps(obj))
-        clone["id"] = f"{obj['type']}-{len(self.scene['objects'])+1}"
+        index = len(self.scene["objects"]) + 1
+        existing_ids = {item["id"] for item in self.scene["objects"]}
+        while f"{obj['type']}-{index}" in existing_ids:
+            index += 1
+        clone["id"] = f"{obj['type']}-{index}"
         clone["name"] = obj["name"] + " Copy"
         clone["position"][0] += 1.5
         self.scene["objects"].append(clone)
