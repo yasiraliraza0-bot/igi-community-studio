@@ -1,4 +1,4 @@
-"""Main window for IGI Community Studio 0.32.0."""
+"""Main window for IGI Community Studio 0.33.0."""
 import csv
 import hashlib
 import json
@@ -35,7 +35,7 @@ from ui.mission_browser_dialog import MissionBrowserDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.32.0"
+APP_VERSION = "0.33.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
