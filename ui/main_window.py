@@ -30,10 +30,11 @@ from ui.mission_editor_studio_dialog import MissionEditorStudioDialog
 from ui.campaign_editor_dialog import CampaignEditorDialog
 from ui.creator_toolkit_dialog import CreatorToolkitDialog
 from ui.mission_creation_suite_dialog import MissionCreationSuiteDialog
+from ui.scene_editor_dialog import SceneEditorDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.29.0"
+APP_VERSION = "0.30.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
@@ -127,6 +128,8 @@ class MainWindow(QMainWindow):
         self._action(tools_menu, "Community Mod Hub…", self.show_mod_catalog)
         self._action(tools_menu, "Creator & Modding Toolkit…", self.show_creator_toolkit)
         self._action(tools_menu, "Advanced Mission Creation Suite…", self.show_mission_creation_suite)
+        tools_menu.addSeparator()
+        self._action(tools_menu, "3D Scene Editor…", self.show_scene_editor, "Ctrl+Shift+E")
 
         help_menu = self.menuBar().addMenu("&Help")
         self._action(help_menu, "Keyboard shortcuts", self.show_shortcuts)
@@ -320,6 +323,9 @@ class MainWindow(QMainWindow):
                 ("Community Mod Hub", "Maintain a local mod catalogue.", self.show_mod_catalog),
                 ("Creator Toolkit", "Audit, compare and snapshot project files.", self.show_creator_toolkit),
             ]),
+            ("3D EDITING", [
+                ("3D Scene Editor", "Create and edit standalone 3D scenes with a viewport and object transforms.", self.show_scene_editor),
+            ]),
             ("MISSION DESIGN", [
                 ("Mission Designer", "Plan mission structure and campaign flow.", self.show_mission_designer),
                 ("Mission Editor", "Arrange zones, connections and objectives.", self.show_mission_editor_studio),
@@ -335,6 +341,7 @@ class MainWindow(QMainWindow):
             "ASSET INTELLIGENCE": "image",
             "MOD DEVELOPMENT": "package",
             "MISSION DESIGN": "compass",
+            "3D EDITING": "layers",
         }
         item_icons = {
             "Binary Inspector": "file-search", "Batch Scanner": "layers",
@@ -346,7 +353,7 @@ class MainWindow(QMainWindow):
             "Community Mod Hub": "database", "Creator Toolkit": "package",
             "Mission Designer": "file", "Mission Editor": "compass",
             "Campaign Editor": "layers", "Mission Asset Workspace": "image",
-            "Mission Analysis Suite": "check",
+            "Mission Analysis Suite": "check", "3D Scene Editor": "layers",
         }
         for group_name, entries in tool_groups:
             group = QTreeWidgetItem([group_name])
@@ -1289,6 +1296,10 @@ class MainWindow(QMainWindow):
 
     def show_creator_toolkit(self):
         CreatorToolkitDialog(workspace=self.game_directory, parent=self).exec()
+
+    def show_scene_editor(self):
+        dialog = SceneEditorDialog(self)
+        dialog.exec()
 
     def show_mission_creation_suite(self):
         suggested = str(self.game_directory / "designs") if self.game_directory else None
