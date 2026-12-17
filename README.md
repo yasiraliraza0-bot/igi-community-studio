@@ -2,7 +2,7 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.6.0 — Integrity & Research Tools  
+> **Current release:** 0.7.0 — Asset Browser & Media Catalog  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
@@ -32,7 +32,7 @@ This project is not affiliated with, endorsed by, or sponsored by the owners of 
 - Create SHA-256 integrity manifests for up to 5,000 files (maximum 256 MiB per file).
 - Verify a saved manifest later to identify matching, changed, or missing files.
 
-### Read-only design
+- Asset Browser catalogs common image, texture, audio and 3D model extensions (up to 5,000 assets per scan).\n- Image previews use formats supported by installed Qt image plugins; proprietary texture formats are listed even when no preview decoder is available.\n- Search and filter the catalog by filename/path and asset category; open selected files with the operating system.\n\n### Read-only design
 - Original source files are never patched, replaced or deleted.
 - Duplicate Finder reports matching files but never removes them.
 - No game files or reports are uploaded by the app.
@@ -85,7 +85,7 @@ igi-community-studio/
 │   ├── main_window.py
 │   └── theme.py
 ├── modules/
-│   ├── qvm_inspector.py
+│   ├── qvm_inspector.py\n│   ├── asset_catalog.py
 │   └── analysis_history.py
 ├── docs/
 ├── tests/
