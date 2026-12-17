@@ -2,10 +2,19 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.35.0 — Terrain Data Inspector  
+> **Current release:** 0.36.0 — TLM Lightmap Decoder & Preview  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.36.0
+
+### TLM Lightmap Decoder
+- Added a strict read-only decoder for the documented IGI 2 `.tlm` layout: `ILSF` signature, fixed metadata, width/height fields and BGRA8888 pixel payload.
+- Validates signature, dimensions, conservative allocation limits and exact payload length before constructing an image.
+- Displays decoded TLM lightmaps inside Terrain Data Inspector and can export the preview as PNG.
+- Does not modify the original `.tlm` file.
+- `.thm`, `.tmm` and `.olm` remain raw-only. A lightmap is not a heightmap; native terrain geometry is not yet reconstructed.
 
 ## New in 0.35.0
 
