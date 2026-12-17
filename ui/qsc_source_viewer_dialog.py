@@ -51,7 +51,6 @@ class LineNumberEditor(QPlainTextEdit):
         self.line_number_area = LineNumberArea(self)
         self.blockCountChanged.connect(self.update_line_number_width)
         self.updateRequest.connect(self.update_line_number_area)
-        self.cursorPositionChanged.connect(self.update_line_number_area)
         self.update_line_number_width(0)
 
     def line_number_area_size(self):
@@ -92,8 +91,9 @@ class LineNumberEditor(QPlainTextEdit):
                 )
             block = block.next()
             block_number += 1
-            top = bottom
-            bottom = top + int(self.blockBoundingRect(block).height())
+            if block.isValid():
+                top = bottom
+                bottom = top + int(self.blockBoundingRect(block).height())
 
 
 class QscHighlighter(QSyntaxHighlighter):
