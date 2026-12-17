@@ -133,7 +133,7 @@ class MainWindow(QMainWindow):
         self._action(help_menu, "About", self.show_about)
 
     def _apply_typography(self):
-        available = {family.casefold(): family for family in QFontDatabase.families()}
+        available = {family.casefold(): family for family in QFontDatabase().families()}
         def choose(candidates, fallback):
             return next((available[name.casefold()] for name in candidates if name.casefold() in available), fallback)
 
@@ -533,7 +533,9 @@ class MainWindow(QMainWindow):
             self.dashboard_workspace_path.setText("No workspace selected")
         self.dashboard_recent.clear()
         if not rows:
-            self.dashboard_recent.addItem("No saved analyses. Use Inspect File or Batch Scan to begin.")
+            empty_item = QListWidgetItem("No saved analyses. Use Inspect File or Batch Scan to begin.")
+            empty_item.setFlags(Qt.ItemFlag.NoItemFlags)
+            self.dashboard_recent.addItem(empty_item)
         else:
             for row in rows[:20]:
                 item = QListWidgetItem(
@@ -544,7 +546,10 @@ class MainWindow(QMainWindow):
                 self.dashboard_recent.addItem(item)
 
     def _open_dashboard_recent(self, item):
-        report = self.history.get_report(int(item.data(Qt.ItemDataRole.UserRole)))
+        report_id = item.data(Qt.ItemDataRole.UserRole)
+        if report_id is None:
+            return
+        report = self.history.get_report(int(report_id))
         if report:
             self._add_report_tab(report, "RESEARCH: " + report["name"])
 
