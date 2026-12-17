@@ -1,4 +1,4 @@
-"""Main window for IGI Community Studio 0.34.0."""
+"""Main window for IGI Community Studio 0.35.0."""
 import csv
 import hashlib
 import json
@@ -36,7 +36,7 @@ from ui.native_asset_workbench_dialog import NativeAssetWorkbenchDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.34.0"
+APP_VERSION = "0.35.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
