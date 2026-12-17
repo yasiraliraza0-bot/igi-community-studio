@@ -819,7 +819,7 @@ class MainWindow(QMainWindow):
                     path += ".txt"
                 lines = [f"Extracted strings from: {info['path']}", f"SHA-256: {info['sha256']}", ""]
                 lines.extend(f"0x{item['offset']:08X}  {item['text']}" for item in info["strings"])
-                Path(path).write_text("\\n".join(lines), encoding="utf-8")
+                Path(path).write_text("\n".join(lines), encoding="utf-8")
             self.statusBar().showMessage(f"Strings exported: {path}")
         except OSError as exc:
             QMessageBox.critical(self, "String export failed", str(exc))
@@ -837,8 +837,8 @@ class MainWindow(QMainWindow):
             result = create_manifest(self.game_directory, path)
             QMessageBox.information(
                 self, "Integrity manifest created",
-                f"Manifest saved.\\nFiles recorded: {result['file_count']}\\n"
-                f"Skipped: {result['skipped']}\\n\\n"
+                f"Manifest saved.\nFiles recorded: {result['file_count']}\n"
+                f"Skipped: {result['skipped']}\n\n"
                 "The manifest stores relative paths, sizes and SHA-256 hashes. "
                 "It does not modify the source files."
             )
