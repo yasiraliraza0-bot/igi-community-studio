@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.19.0 — Visual Campaign Flowchart
+
+- Added a dedicated campaign graph window with mission cards and conditional branch arrows.
+- Added automatic graph layout based on campaign connections and mission order.
+- Added pan, zoom and fit-to-view controls.
+- Added SVG export for campaign flowcharts.
+- Integrated the flowchart into Visual Campaign Editor.
+- Flowchart visualizes planning metadata only; it does not compile in-game campaigns.
+
 ## 0.18.0 — Connected Campaign & Mission Workflow
 
 - Added direct open of a selected campaign mission design.
