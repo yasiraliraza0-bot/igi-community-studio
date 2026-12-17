@@ -9,7 +9,7 @@ class ConverterBridgeTests(unittest.TestCase):
     def test_builds_argument_list_without_shell(self):
         command = build_mef_export_command(
             Path("C:/Tools/igi2conv.exe"),
-            Path("C:/Game Folder/model.mef"),
+            Path("C:/Game Folder/environment/model.mef"),
             Path("C:/Exports/model.obj"),
         )
         self.assertEqual(command[1:3], ["mef", "export"])
@@ -27,7 +27,7 @@ class ConverterBridgeTests(unittest.TestCase):
 
     def test_rejects_overwriting_source(self):
         with self.assertRaises(ValueError):
-            build_mef_export_command("igi2conv.exe", "model.mef", "model.mef")
+            build_mef_export_command("igi2conv.exe", "environment/model.mef", "environment/model.mef")
 
     def test_detects_converter_in_game_root(self):
         with patch("modules.igi2_converter_bridge.Path.is_file", return_value=True):
