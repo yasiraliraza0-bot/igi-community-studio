@@ -157,6 +157,42 @@ class NativeAssetWorkbenchDialog(QDialog):
             return
         TerrainDataInspectorDialog(self.game_root, self).exec()
 
+    def export_selected(self):
+        selected = self.table.selectedItems()
+        if not selected:
+            return
+        executable = Path(self.converter_edit.text().strip()) if self.converter_edit.text().strip() else None
+        if not executable or not executable.is_file():
+            QMessageBox.warning(self, "IGI2Conv not found", "Select the IGI2Conv executable from its official release package first.")
+            return
+        output_text = self.output_edit.text().strip()
+        if not output_text:
+            QMessageBox.warning(self, "Choose export folder", "Choose a separate export folder.")
+            return
+        output_root = Path(output_text).expanduser().resolve()
+        if output_root == self.game_root.resolve() or self.game_root.resolve() in output_root.parents:
+            QMessageBox.warning(self, "Choose a separate folder", "Exports must be outside the installed game folder.")
+            return
+        completed = 0
+        failures = 0
+        for item in selected:
+            source = Path(item.data(0, Qt.ItemDataRole.UserRole))
+            relative = source.relative_to(self.game_root)
+            destination = (output_root / relative).with_suffix(".obj")
+            try:
+                result = export_mef(executable, source, destination)
+                self.log.appendPlainText(f"EXPORTED  {source.name} → {result['output']} ({result['size']:,} bytes)")
+                completed += 1
+            except Exception as exc:
+                self.log.appendPlainText(f"FAILED    {source}: {exc}")
+                failures += 1
+        self.status.setText(f"Export complete • {completed} succeeded • {failures} failed • Originals untouched")
+        if failures:
+            QMessageBox.warning(self, "Export completed with errors", f"Exported: {completed}\nFailed: {failures}\n\nSee the log for details.")
+        else:
+            QMessageBox.information(self, "Export complete", f"Exported {completed} model(s) to:\n{output_root}\n\nOriginal game files were not modified.")
+
+
 class TerrainDataInspectorDialog(QDialog):
     """Read-only inventory and byte-level inspection for terrain data files."""
     def __init__(self, game_root, parent=None):
@@ -229,37 +265,3 @@ class TerrainDataInspectorDialog(QDialog):
         self.hex_view.setPlainText(info["hex_dump"])
         self.status.setText(f"Inspected {info['name']} • Read-only")
 
-    def export_selected(self):
-        selected = self.table.selectedItems()
-        if not selected:
-            return
-        executable = Path(self.converter_edit.text().strip()) if self.converter_edit.text().strip() else None
-        if not executable or not executable.is_file():
-            QMessageBox.warning(self, "IGI2Conv not found", "Select the IGI2Conv executable from its official release package first.")
-            return
-        output_text = self.output_edit.text().strip()
-        if not output_text:
-            QMessageBox.warning(self, "Choose export folder", "Choose a separate export folder.")
-            return
-        output_root = Path(output_text).expanduser().resolve()
-        if output_root == self.game_root.resolve() or self.game_root.resolve() in output_root.parents:
-            QMessageBox.warning(self, "Choose a separate folder", "Exports must be outside the installed game folder.")
-            return
-        completed = 0
-        failures = 0
-        for item in selected:
-            source = Path(item.data(0, Qt.ItemDataRole.UserRole))
-            relative = source.relative_to(self.game_root)
-            destination = (output_root / relative).with_suffix(".obj")
-            try:
-                result = export_mef(executable, source, destination)
-                self.log.appendPlainText(f"EXPORTED  {source.name} → {result['output']} ({result['size']:,} bytes)")
-                completed += 1
-            except Exception as exc:
-                self.log.appendPlainText(f"FAILED    {source}: {exc}")
-                failures += 1
-        self.status.setText(f"Export complete • {completed} succeeded • {failures} failed • Originals untouched")
-        if failures:
-            QMessageBox.warning(self, "Export completed with errors", f"Exported: {completed}\nFailed: {failures}\n\nSee the log for details.")
-        else:
-            QMessageBox.information(self, "Export complete", f"Exported {completed} model(s) to:\n{output_root}\n\nOriginal game files were not modified.")
