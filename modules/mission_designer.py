@@ -5,10 +5,20 @@ from pathlib import Path
 FORMAT = "igi-community-design"
 VERSION = 1
 
-def build_design(title, campaign, setting, summary, missions_text, objectives_text, story_text):
+def build_design(title, campaign, setting, summary, missions_text, objectives_text, story_text, flow_text=""):
     missions = [x.strip() for x in missions_text.splitlines() if x.strip()]
     objectives = [x.strip() for x in objectives_text.splitlines() if x.strip()]
     beats = [x.strip() for x in story_text.splitlines() if x.strip()]
+    flow = []
+    for line in flow_text.splitlines():
+        if not line.strip():
+            continue
+        parts = [part.strip() for part in line.split("|", 2)]
+        if len(parts) != 3 or not all(parts):
+            raise ValueError("Flow links must use: Source mission | condition | Destination mission.")
+        flow.append({"from": parts[0], "condition": parts[1], "to": parts[2]})
+    if len(flow) > 200:
+        raise ValueError("Limit: 200 mission flow links.")
     if not title.strip():
         raise ValueError("Mission title is required.")
     if not missions:
@@ -19,7 +29,7 @@ def build_design(title, campaign, setting, summary, missions_text, objectives_te
         "format": FORMAT, "version": VERSION, "document_type": "campaign",
         "title": title.strip()[:120], "campaign": campaign.strip()[:120],
         "setting": setting.strip()[:500], "summary": summary.strip()[:3000],
-        "missions": missions, "objectives": objectives, "story_beats": beats
+        "missions": missions, "objectives": objectives, "story_beats": beats, "flow": flow
     }
 
 def validate_design(data):
@@ -64,6 +74,11 @@ def export_markdown(data, destination):
     lines.extend(f"- {item}" for item in data["objectives"])
     lines += ["", "## Story beats"]
     lines.extend(f"- {item}" for item in data["story_beats"])
+    lines += ["", "## Mission flow"]
+    if data.get("flow"):
+        lines.extend(f"- {link['from']} — **{link['condition']}** → {link['to']}" for link in data["flow"])
+    else:
+        lines.append("No branching links defined; use the mission order above.")
     lines += ["", "---", "Design document created with IGI Community Studio. This is planning material, not a compiled game mission."]
     path = Path(destination).expanduser()
     path.parent.mkdir(parents=True, exist_ok=True)
