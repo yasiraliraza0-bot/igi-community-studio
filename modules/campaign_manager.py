@@ -1,5 +1,6 @@
 """Campaign-level planning data. References mission map JSON files; does not compile game campaigns."""
 import json
+import math
 from pathlib import Path
 
 FORMAT = "igi-community-campaign"
@@ -9,7 +10,7 @@ MAX_LINKS = 500
 
 def new_campaign(title="Untitled Campaign", author=""):
     return {"format": FORMAT, "version": VERSION, "title": str(title).strip()[:120] or "Untitled Campaign",
-            "author": str(author).strip()[:80], "description": "", "missions": [], "links": []}
+            "author": str(author).strip()[:80], "description": "", "missions": [], "links": [], "layout": {}}
 
 def add_mission(data, name, mission_file="", order=None, status="Planned", notes=""):
     if not isinstance(data, dict) or data.get("format") != FORMAT:
@@ -74,6 +75,21 @@ def validate_campaign(data):
             issues.append(f"Mission {name or mid} has an invalid order.")
         if not isinstance(mission.get("mission_file", ""), str) or not isinstance(mission.get("notes", ""), str):
             issues.append(f"Mission {name or mid} has invalid text fields.")
+    layout = data.get("layout", {})
+    if not isinstance(layout, dict):
+        issues.append("layout must be an object mapping mission IDs to [x, y] positions.")
+    else:
+        known_ids = {mission.get("id") for mission in missions if isinstance(mission, dict)}
+        if len(layout) > MAX_MISSIONS:
+            issues.append(f"layout may contain at most {MAX_MISSIONS} mission positions.")
+        for mid, position in layout.items():
+            if mid not in known_ids:
+                issues.append("Layout references a missing mission.")
+                continue
+            if (not isinstance(position, (list, tuple)) or len(position) != 2
+                    or any(isinstance(v, bool) or not isinstance(v, (int, float))
+                           or not math.isfinite(v) or abs(v) > 100000 for v in position)):
+                issues.append(f"Mission {mid} has an invalid graph position.")
     links = data.get("links")
     if not isinstance(links, list) or len(links) > MAX_LINKS:
         return issues + [f"links must be a list of up to {MAX_LINKS} entries."]
