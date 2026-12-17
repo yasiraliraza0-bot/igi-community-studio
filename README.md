@@ -189,7 +189,7 @@ igi-community-studio/
 - [x] 0.19.0 — Visual campaign graph with branch arrows, pan/zoom, fit-to-view and SVG export.
 - [x] 0.20.0 — Drag-and-drop mission cards, direct graph connections, graph-based mission creation/removal and saved custom layouts.
 - [x] 0.21.0 — Campaign-wide linked mission map audit, map statistics, validation status and CSV export.\n- [x] 0.22.0 — Read-only visual preview of linked mission maps from the campaign graph.\n- [x] 0.23.0 — Campaign readiness dashboard with map health, objective progress and CSV export.
-- [x] 0.25.0 — Advanced Mission Creation Suite with health reports, connectivity and objective audits, auto-layout, variants, batch validation, map comparison and dossier exports.\n- [x] 0.24.0 — Ten-tool Creator & Modding Toolkit for workspace reports, asset comparison, batch rename, backups, dependency analysis, release readiness and project journaling.
+- [x] 0.26.0 — Workbench UI overhaul: compact explorer, searchable tool list, recent analysis and reduced toolbar.\n- [x] 0.25.0 — Advanced Mission Creation Suite with health reports, connectivity and objective audits, auto-layout, variants, batch validation, map comparison and dossier exports.\n- [x] 0.24.0 — Ten-tool Creator & Modding Toolkit for workspace reports, asset comparison, batch rename, backups, dependency analysis, release readiness and project journaling.
 - [ ] Later — Format research, richer preview workflows and carefully validated mod packaging improvements.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
