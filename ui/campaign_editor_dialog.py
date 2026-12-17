@@ -105,6 +105,7 @@ class CampaignEditorDialog(QDialog):
             QMessageBox.warning(self, "Cannot draw flowchart", "\\n".join(issues))
             return
         CampaignFlowDialog(self.data, self).exec()
+        self._refresh()
 
     def _sync_meta(self):
         self.data["title"] = self.title.text().strip() or "Untitled Campaign"
