@@ -1,3 +1,11 @@
+## 0.9.0 — Mission & Campaign Designer
+
+- Added a planning interface for fictional mission and campaign concepts.
+- Supports campaign order, mission objectives, setting summaries and narrative beats.
+- Added validated JSON save/load and Markdown design-brief export.
+- Added automated tests for document creation, limits, round-trip loading and export.
+- Clearly labels output as planning documents, not compiled IGI mission files.
+
 ## 0.8.0 — Mod Project Builder
 
 - Added a guided project creator with name, author, description, target game and tags.
