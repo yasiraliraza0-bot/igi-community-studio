@@ -120,6 +120,29 @@ def validate_map(data):
         key = (a, b, edge.get("label", ""))
         if key in seen: issues.append("Duplicate zone connection.")
         seen.add(key)
+    objectives = data.get("objectives", [])
+    if not isinstance(objectives, list) or len(objectives) > 200:
+        issues.append("objectives must be a list of up to 200 entries.")
+    else:
+        objective_ids = set()
+        for objective in objectives:
+            if not isinstance(objective, dict):
+                issues.append("Each objective must be an object."); continue
+            oid, title = objective.get("id"), objective.get("title")
+            if not isinstance(oid, str) or not oid or oid in objective_ids:
+                issues.append("Objective IDs must be unique non-empty text.")
+            objective_ids.add(oid)
+            if not isinstance(title, str) or not title.strip() or len(title) > 160:
+                issues.append("Objective titles must contain 1–160 characters.")
+            if objective.get("category") not in ("Primary", "Secondary", "Optional", "Narrative"):
+                issues.append("An objective has an invalid category.")
+            if objective.get("priority") not in ("Low", "Normal", "High"):
+                issues.append("An objective has an invalid priority.")
+            if objective.get("status") not in ("Planned", "In Design", "Ready", "Done"):
+                issues.append("An objective has an invalid status.")
+            zone_id = objective.get("zone_id", "")
+            if zone_id and zone_id not in ids:
+                issues.append(f"Objective {title or oid} references a missing zone.")
     return issues
 
 def save_map(data, destination):
@@ -132,6 +155,7 @@ def save_map(data, destination):
 
 def load_map(source):
     data = json.loads(Path(source).expanduser().read_text(encoding="utf-8"))
+    if isinstance(data, dict): data.setdefault("objectives", [])
     issues = validate_map(data)
     if issues: raise ValueError("; ".join(issues))
     return data
