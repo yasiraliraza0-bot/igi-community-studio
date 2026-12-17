@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, Q
 from modules.campaign_manager import (new_campaign, add_mission, add_link, validate_campaign,
     save_campaign, load_campaign, export_campaign_brief)
 from ui.mission_editor_studio_dialog import MissionEditorStudioDialog
+from ui.campaign_flow_dialog import CampaignFlowDialog
 
 class CampaignEditorDialog(QDialog):
     def __init__(self, parent=None, suggested_folder=None):
@@ -64,6 +65,9 @@ class CampaignEditorDialog(QDialog):
         mission_actions.addWidget(open_design)
         mission_actions.addWidget(create_design)
         root.addLayout(mission_actions)
+        flow_button = QPushButton("View Campaign Flowchart…")
+        flow_button.clicked.connect(self._show_flowchart)
+        root.addWidget(flow_button)
         branch = QHBoxLayout()
         self.source = QComboBox()
         self.target = QComboBox()
@@ -93,6 +97,14 @@ class CampaignEditorDialog(QDialog):
         root.addWidget(self.note)
         self.table.itemSelectionChanged.connect(self._select)
         self._refresh()
+
+    def _show_flowchart(self):
+        self._sync_meta()
+        issues = validate_campaign(self.data)
+        if issues:
+            QMessageBox.warning(self, "Cannot draw flowchart", "\\n".join(issues))
+            return
+        CampaignFlowDialog(self.data, self).exec()
 
     def _sync_meta(self):
         self.data["title"] = self.title.text().strip() or "Untitled Campaign"
