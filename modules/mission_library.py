@@ -5,6 +5,7 @@ proprietary level data.
 """
 from pathlib import Path
 
+DEFAULT_GAME_ROOT = Path(r"C:\\MagiPacks\\Project IGI 2 - Covert Strike")
 MISSION_FILENAMES = {"mission.qsc", "objects.qsc", "objects.qvm", "mission.qvm"}
 
 
