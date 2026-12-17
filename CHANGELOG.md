@@ -1,3 +1,11 @@
+## 0.27.0 — IGI Field Workstation
+
+- Replaced the generic workbench shell with an original field-research workstation identity.
+- Added an Operations dock with grouped module navigation and a dedicated local-files view.
+- Rebuilt the landing page as an operations desk with live workspace, saved-analysis and last-inspected-file readouts.
+- Added dock visibility, reset-layout and persistent window/dock state.
+- Retained existing module callbacks and read-only source inspection behavior.
+
 ## 0.26.0 — Workbench UI Overhaul
 
 - Replaced the welcome banner and numbered dashboard tile grid with a searchable tool list.
