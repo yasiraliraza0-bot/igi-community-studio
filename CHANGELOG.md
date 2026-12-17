@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.0 — Mission Objectives & Templates
+
+- Added structured objectives with category, priority, status and optional zone assignment.
+- Added objective create, edit, remove and CSV export workflows.
+- Added Linear, Branching and Exploration mission map templates.
+- Added Markdown mission brief export covering zones, connections and objectives.
+- Added objective validation and a 200-objective limit.
+- Kept 0.15.0 mission map JSON files backward compatible.
+- Updated Mission Editor Studio controls and application version.
+
 ## 0.15.0 — Mission Editor Studio
 
 - Added an interactive 2D mission-planning canvas with movable zones.
@@ -9,4 +19,3 @@
 - Added limits and validation for up to 100 zones and 300 connections.
 - Integrated Mission Editor Studio into the main menu, toolbar and dashboard.
 - Clarifies that the canvas is a planning document, not a terrain editor or proprietary mission compiler.
-
