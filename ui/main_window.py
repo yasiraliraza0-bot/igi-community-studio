@@ -1,4 +1,4 @@
-"""Main window for IGI Community Studio 0.9.0 Mission Designer."""
+"""Main window for IGI Community Studio 0.12.0 Mod Packaging Studio."""
 import csv
 import hashlib
 import json
@@ -22,10 +22,11 @@ from ui.mod_project_dialog import ModProjectDialog
 from ui.mission_designer_dialog import MissionDesignerDialog
 from ui.mission_asset_workspace_dialog import MissionAssetWorkspaceDialog
 from ui.asset_library_dialog import AssetLibraryDialog
+from ui.mod_packaging_dialog import ModPackagingDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.11.0"
+APP_VERSION = "0.12.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
@@ -75,6 +76,7 @@ class MainWindow(QMainWindow):
         self._action(tools_menu, "Mission & Campaign Designer…", self.show_mission_designer)
         self._action(tools_menu, "Mission Asset Workspace…", self.show_mission_asset_workspace)
         self._action(tools_menu, "Asset Library & Collections…", self.show_asset_library)
+        self._action(tools_menu, "Mod Packaging Studio…", self.show_mod_packaging)
 
         help_menu = self.menuBar().addMenu("&Help")
         self._action(help_menu, "Keyboard shortcuts", self.show_shortcuts)
@@ -108,6 +110,7 @@ class MainWindow(QMainWindow):
             ("✎  Mission Designer", self.show_mission_designer),
             ("▧  Mission Assets", self.show_mission_asset_workspace),
             ("▦  Asset Library", self.show_asset_library),
+            ("▣  Package Mod", self.show_mod_packaging),
         ):
             action = QAction(label, self)
             action.triggered.connect(callback)
@@ -280,6 +283,7 @@ class MainWindow(QMainWindow):
             ("11", "Mission & Campaign Designer", "Plan mission order, objectives and story beats.", self.show_mission_designer),
             ("12", "Mission Asset Workspace", "Assign local models, textures, images and audio to campaign missions.", self.show_mission_asset_workspace),
             ("13", "Asset Library & Collections", "Tag assets, add notes, search resources and build reusable collections.", self.show_asset_library),
+            ("14", "Mod Packaging Studio", "Build release manifests, track dependencies, validate files and export ZIP packages.", self.show_mod_packaging),
         ]
         for index, (number, name, desc, callback) in enumerate(quick_tools):
             tile = QFrame()
@@ -1049,6 +1053,10 @@ class MainWindow(QMainWindow):
     def show_asset_library(self):
         suggested = str(self.game_directory) if self.game_directory else None
         AssetLibraryDialog(self, suggested_root=suggested).exec()
+
+    def show_mod_packaging(self):
+        suggested = str(self.game_directory) if self.game_directory else None
+        ModPackagingDialog(self, suggested_folder=suggested).exec()
 
     # ---------- Drag/drop, help ----------
     def dragEnterEvent(self, event):
