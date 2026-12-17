@@ -2,10 +2,21 @@
 
 An independent, open-source desktop toolkit for exploring and researching Project IGI 2 community files.
 
-> **Current release:** 0.31.0 — IGI 2 Mission Library  
+> **Current release:** 0.32.0 — QSC Source Inspector  
 > **Safety model:** Local, read-only analysis of source files.
 
 This project is not affiliated with, endorsed by, or sponsored by the owners of Project IGI 2. It contains original tooling only and does not distribute game assets or copyrighted game data.
+
+## New in 0.32.0
+
+### QSC Source Inspector
+- Open readable `objects.qsc` or `mission.qsc` files directly from a selected mission in Mission Library.
+- View source text in a read-only editor with lightweight visual highlighting and find-next search.
+- Display detected text encoding, file size, line count and SHA-256.
+- Limit source previews to 2 MiB to keep memory use predictable on older PCs.
+- Original mission files are never modified.
+
+**Compatibility boundary:** highlighting is not a parser or validator. This does not decompile `objects.qvm`, reconstruct 3D geometry, or write changes back into the game.
 
 ## New in 0.31.0
 
@@ -255,6 +266,7 @@ igi-community-studio/
 - [x] 0.26.0 — Workbench UI overhaul: compact explorer, searchable tool list, recent analysis and reduced toolbar.\n- [x] 0.28.0 — Tactical VGUI UI Refinement: icon-led actions, font roles, functional workspace start page and status bar.\n- [x] 0.27.0 — IGI Field Workstation: grouped module navigation, dockable operations panel, operational overview and saved layout.\n- [x] 0.25.0 — Advanced Mission Creation Suite with health reports, connectivity and objective audits, auto-layout, variants, batch validation, map comparison and dossier exports.\n- [x] 0.24.0 — Ten-tool Creator & Modding Toolkit for workspace reports, asset comparison, batch rename, backups, dependency analysis, release readiness and project journaling.
 - [x] 0.30.0 — Standalone 3D scene editor with perspective viewport, scene hierarchy, primitive creation, transforms and JSON scene persistence.
 - [x] 0.31.0 — Read-only IGI 2 mission folder browser with source/compiled file inventory.
+- [x] 0.32.0 — Read-only QSC source inspector with find-next, visual highlighting and file integrity metadata.
 - [ ] Later — Research native IGI 2 level structures and build import/export only after validating real SDK samples and format documentation.
 
 Roadmap items are goals, not existing capabilities. Undocumented formats will be researched and tested before any format-specific write support is considered.
