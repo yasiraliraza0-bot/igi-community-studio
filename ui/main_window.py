@@ -299,6 +299,7 @@ class MainWindow(QMainWindow):
             ("15", "Community Mod Hub", "Create searchable local mod profiles, favorites, status tracking and catalog exports.", self.show_mod_catalog),
             ("16", "Mission Editor Studio", "Arrange mission zones visually, connect areas, validate and export an SVG map.", self.show_mission_editor_studio),
             ("17", "Visual Campaign Editor", "Organize multiple mission plans, sequence them and define campaign branches.", self.show_campaign_editor),
+            ("18", "Creator & Modding Toolkit", "Back up workspaces, audit asset dependencies, compare and organize files, and prepare releases.", self.show_creator_toolkit),
         ]
         for index, (number, name, desc, callback) in enumerate(quick_tools):
             tile = QFrame()
