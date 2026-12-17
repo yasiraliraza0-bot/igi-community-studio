@@ -52,15 +52,17 @@ def create_template(template_name):
     if template_name not in templates:
         raise ValueError("Unknown mission map template.")
     data = new_map(template_name + " Mission Plan")
-    previous = None
     for index, (name, kind) in enumerate(templates[template_name]):
-        zid = add_zone(data, name, kind, 100 + (index % 2) * 250, 100 + index * 145)
-        if previous:
-            add_connection(data, previous, zid, "planned progression")
-        previous = zid
+        add_zone(data, name, kind, 100 + (index % 2) * 250, 100 + index * 145)
+    ids = [z["id"] for z in data["zones"]]
     if template_name == "Branching":
-        add_connection(data, data["zones"][1]["id"], data["zones"][2]["id"], "optional route")
-        add_connection(data, data["zones"][2]["id"], data["zones"][3]["id"], "rejoin")
+        add_connection(data, ids[0], ids[1], "main progression")
+        add_connection(data, ids[1], ids[3], "direct route")
+        add_connection(data, ids[1], ids[2], "optional route")
+        add_connection(data, ids[2], ids[3], "rejoin")
+    else:
+        for index in range(len(ids) - 1):
+            add_connection(data, ids[index], ids[index + 1], "planned progression")
     return data
 
 def add_objective(data, title, category="Primary", priority="Normal", status="Planned", zone_id=""):
