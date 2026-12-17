@@ -1,12 +1,18 @@
-"""Read-only structural inspection for IGI 2 terrain/lightmap data.
+"""Read-only inspection and validated TLM lightmap decoding for IGI 2.
 
-No undocumented binary layout is assumed. The inspector reports file metadata,
-a bounded hex preview and a SHA-256 fingerprint until a validated decoder exists.
+The TLM layout follows the public IGI2_TLM 010 Editor template:
+ILSF signature, fixed metadata, width/height DWORDs, then BGRA8888 pixels.
+THM/TMM/OLM remain raw-only until their layouts are independently validated.
 """
 import hashlib
+import struct
 from pathlib import Path
 
 TERRAIN_EXTENSIONS = {".thm", ".tmm", ".tlm", ".olm"}
+TLM_SIGNATURE = b"ILSF"
+TLM_PIXEL_OFFSET = 48
+MAX_TLM_DIMENSION = 8192
+MAX_TLM_PIXELS = 32_000_000
 
 
 def inspect_terrain_file(path, preview_bytes=512):
@@ -17,7 +23,6 @@ def inspect_terrain_file(path, preview_bytes=512):
         raise FileNotFoundError(str(path))
     size = path.stat().st_size
     digest = hashlib.sha256()
-    preview = b""
     with path.open("rb") as stream:
         preview = stream.read(max(0, min(int(preview_bytes), 4096)))
         digest.update(preview)
@@ -38,6 +43,49 @@ def inspect_terrain_file(path, preview_bytes=512):
         "preview_bytes": len(preview),
         "hex_dump": "\n".join(rows) or "(empty file)",
         "header_hex": preview[:32].hex(" ").upper(),
+    }
+
+
+def decode_tlm(path):
+    """Return validated TLM metadata and raw BGRA8888 pixels.
+
+    The parser requires exact file length and conservative allocation limits.
+    It does not reinterpret the unknown metadata fields.
+    """
+    path = Path(path)
+    if path.suffix.casefold() != ".tlm":
+        raise ValueError("TLM decoder accepts .tlm files only.")
+    data = path.read_bytes()
+    if len(data) < TLM_PIXEL_OFFSET:
+        raise ValueError("TLM file is shorter than its 48-byte header.")
+    if data[:4] != TLM_SIGNATURE:
+        raise ValueError("TLM signature mismatch (expected ILSF).")
+    constant, = struct.unpack_from("<I", data, 4)
+    timestamp = struct.unpack_from("<7I", data, 8)
+    unknown, width, height = struct.unpack_from("<3I", data, 36)
+    if width < 1 or height < 1 or width > MAX_TLM_DIMENSION or height > MAX_TLM_DIMENSION:
+        raise ValueError(f"Invalid or unsupported TLM dimensions: {width} x {height}.")
+    pixel_count = width * height
+    if pixel_count > MAX_TLM_PIXELS:
+        raise ValueError("TLM image exceeds the safe pixel-count limit.")
+    expected_size = TLM_PIXEL_OFFSET + pixel_count * 4
+    if len(data) != expected_size:
+        raise ValueError(
+            f"TLM size mismatch: header dimensions require {expected_size:,} bytes, "
+            f"but file contains {len(data):,}."
+        )
+    return {
+        "path": str(path.resolve()),
+        "name": path.name,
+        "width": width,
+        "height": height,
+        "pixel_format": "BGRA8888",
+        "pixel_offset": TLM_PIXEL_OFFSET,
+        "pixels": data[TLM_PIXEL_OFFSET:],
+        "file_size": len(data),
+        "metadata_constant": constant,
+        "timestamp_words": timestamp,
+        "unknown_metadata": unknown,
     }
 
 
