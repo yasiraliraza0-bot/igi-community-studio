@@ -1,3 +1,12 @@
+## 0.8.0 — Mod Project Builder
+
+- Added a guided project creator with name, author, description, target game and tags.
+- Generates project metadata, README, gitignore and organized asset/source folders.
+- Added project validation for metadata and required folder structure.
+- Added ZIP packaging that includes only files inside the chosen project directory.
+- Original game files remain outside the project and are never modified.
+- Added automated tests for creation, overwrite protection, validation and packaging.
+
 ## 0.7.0 — Asset Browser & Media Catalog\n\n- Added read-only cataloging for common image, texture, audio and 3D model extensions.\n- Added category filtering and filename/path search.\n- Added image previews where installed Qt image plugins support the format.\n- Added asset metadata and open-selected-file action.\n- Added a 5,000-entry scan cap and symlink avoidance.\n- Added tests for classification and read-only catalog behavior.\n\n# Changelog
 
 ## 0.6.0 — Integrity & Research Tools
