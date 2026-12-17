@@ -34,3 +34,21 @@ def test_validation_rejects_bad_reference():
     data = sample()
     data["links"][0]["to"] = "missing"
     assert any("missing" in issue.lower() for issue in validate_campaign(data))
+
+
+def test_layout_positions_round_trip(tmp_path):
+    data = sample()
+    first_id = data["missions"][0]["id"]
+    data["layout"] = {first_id: [125.5, 240]}
+    path = tmp_path / "layout_campaign.json"
+    save_campaign(data, path)
+    loaded = load_campaign(path)
+    assert loaded["layout"][first_id] == [125.5, 240]
+
+
+def test_layout_rejects_unknown_mission_and_bad_coordinates():
+    data = sample()
+    data["layout"] = {"M404": [10, 20]}
+    assert any("missing mission" in issue.lower() for issue in validate_campaign(data))
+    data["layout"] = {data["missions"][0]["id"]: [float("nan"), 20]}
+    assert any("invalid graph position" in issue.lower() for issue in validate_campaign(data))
