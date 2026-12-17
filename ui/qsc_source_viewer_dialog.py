@@ -2,11 +2,12 @@
 import hashlib
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QRegularExpression
-from PySide6.QtGui import QColor, QTextCharFormat, QSyntaxHighlighter
+from PySide6.QtCore import Qt, QRect
+from PySide6.QtGui import QColor, QPainter, QTextCharFormat, QSyntaxHighlighter
+from PySide6.QtCore import QRegularExpression
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit,
-    QPlainTextEdit, QMessageBox
+    QPlainTextEdit, QMessageBox, QWidget
 )
 
 MAX_SOURCE_BYTES = 2 * 1024 * 1024
@@ -30,6 +31,69 @@ def read_qsc_source(path):
         "size": len(raw),
         "sha256": hashlib.sha256(raw).hexdigest(),
     }
+
+
+class LineNumberArea(QWidget):
+    def __init__(self, editor):
+        super().__init__(editor)
+        self.editor = editor
+
+    def sizeHint(self):
+        return self.editor.line_number_area_size()
+
+    def paintEvent(self, event):
+        self.editor.paint_line_number_area(event)
+
+
+class LineNumberEditor(QPlainTextEdit):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.line_number_area = LineNumberArea(self)
+        self.blockCountChanged.connect(self.update_line_number_width)
+        self.updateRequest.connect(self.update_line_number_area)
+        self.cursorPositionChanged.connect(self.update_line_number_area)
+        self.update_line_number_width(0)
+
+    def line_number_area_size(self):
+        digits = max(2, len(str(max(1, self.blockCount()))))
+        return self.fontMetrics().horizontalAdvance("9" * digits) + 12
+
+    def update_line_number_width(self, _):
+        self.setViewportMargins(self.line_number_area_size(), 0, 0, 0)
+
+    def update_line_number_area(self, rect, dy):
+        if dy:
+            self.line_number_area.scroll(0, dy)
+        else:
+            self.line_number_area.update(0, rect.y(), self.line_number_area.width(), rect.height())
+        if rect.contains(self.viewport().rect()):
+            self.update_line_number_width(0)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        contents = self.contentsRect()
+        self.line_number_area.setGeometry(
+            QRect(contents.left(), contents.top(), self.line_number_area_size(), contents.height())
+        )
+
+    def paint_line_number_area(self, event):
+        painter = QPainter(self.line_number_area)
+        painter.fillRect(event.rect(), QColor("#202720"))
+        block = self.firstVisibleBlock()
+        block_number = block.blockNumber()
+        top = int(self.blockBoundingGeometry(block).translated(self.contentOffset()).top())
+        bottom = top + int(self.blockBoundingRect(block).height())
+        while block.isValid() and top <= event.rect().bottom():
+            if block.isVisible() and bottom >= event.rect().top():
+                painter.setPen(QColor("#829078"))
+                painter.drawText(
+                    0, top, self.line_number_area.width() - 6, self.fontMetrics().height(),
+                    Qt.AlignmentFlag.AlignRight, str(block_number + 1)
+                )
+            block = block.next()
+            block_number += 1
+            top = bottom
+            bottom = top + int(self.blockBoundingRect(block).height())
 
 
 class QscHighlighter(QSyntaxHighlighter):
@@ -95,7 +159,7 @@ class QscSourceViewerDialog(QDialog):
         search_row.addWidget(find_button)
         layout.addLayout(search_row)
 
-        self.editor = QPlainTextEdit()
+        self.editor = LineNumberEditor()
         self.editor.setReadOnly(True)
         self.editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.editor.setPlaceholderText("Readable QSC source will appear here.")
