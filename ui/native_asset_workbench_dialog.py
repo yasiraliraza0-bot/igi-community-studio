@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit,
     QFileDialog, QTreeWidget, QTreeWidgetItem, QPlainTextEdit, QMessageBox,
-    QSplitter, QHeaderView, QAbstractItemView, QWidget
+    QSplitter, QHeaderView, QAbstractItemView, QWidget, QTabWidget
 )
 
 from modules.igi2_converter_bridge import find_igi2conv, export_mef, is_environment_model
