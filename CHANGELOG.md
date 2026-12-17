@@ -1,4 +1,4 @@
-# Changelog
+## 0.7.0 — Asset Browser & Media Catalog\n\n- Added read-only cataloging for common image, texture, audio and 3D model extensions.\n- Added category filtering and filename/path search.\n- Added image previews where installed Qt image plugins support the format.\n- Added asset metadata and open-selected-file action.\n- Added a 5,000-entry scan cap and symlink avoidance.\n- Added tests for classification and read-only catalog behavior.\n\n# Changelog
 
 ## 0.6.0 — Integrity & Research Tools
 
