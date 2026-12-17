@@ -3,6 +3,7 @@ from pathlib import Path
 from modules.qvm_inspector import (
     compare_files, extract_strings, identify_signature, inspect_file, make_hex_dump
 )
+from modules.analysis_history import AnalysisHistory
 
 
 def test_inspect_file_returns_metadata_and_strings(tmp_path: Path):
@@ -26,10 +27,8 @@ def test_preview_respects_byte_limit(tmp_path: Path):
 
 
 def test_extract_strings_reports_offsets_and_skips_short_runs():
-    data = b"ab\x00HELLO\x00world!"
-    assert extract_strings(data, min_length=4) == [
-        {"offset": 3, "text": "HELLO"},
-        {"offset": 9, "text": "world!"},
+    assert extract_strings(b"ab\x00HELLO\x00world!", min_length=4) == [
+        {"offset": 3, "text": "HELLO"}, {"offset": 9, "text": "world!"}
     ]
 
 
@@ -46,8 +45,7 @@ def test_hex_dump_has_offsets_and_ascii():
 
 
 def test_compare_files(tmp_path: Path):
-    first = tmp_path / "one.bin"
-    second = tmp_path / "two.bin"
+    first, second = tmp_path / "one.bin", tmp_path / "two.bin"
     first.write_bytes(b"abcd")
     second.write_bytes(b"abXd!")
     result = compare_files(first, second)
@@ -55,3 +53,17 @@ def test_compare_files(tmp_path: Path):
     assert result["first_differing_offsets"] == [2]
     assert result["first_size"] == 4
     assert result["second_size"] == 5
+
+
+def test_analysis_history_add_search_reopen_and_clear(tmp_path: Path):
+    history = AnalysisHistory(tmp_path / "history.sqlite3")
+    report = {
+        "name": "sample.qvm", "path": str(tmp_path / "sample.qvm"),
+        "size": 12, "sha256": "abc123", "signature": "Unknown",
+        "strings": [{"offset": 0, "text": "LOOP"}], "hex_dump": "00000000"
+    }
+    record_id = history.add(report)
+    assert len(history.list("sample")) == 1
+    assert history.get_report(record_id)["name"] == "sample.qvm"
+    history.clear()
+    assert history.list() == []
