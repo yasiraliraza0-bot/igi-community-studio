@@ -26,10 +26,11 @@ from ui.mod_packaging_dialog import ModPackagingDialog
 from ui.mod_catalog_dialog import ModCatalogDialog
 from ui.mission_editor_studio_dialog import MissionEditorStudioDialog
 from ui.campaign_editor_dialog import CampaignEditorDialog
+from ui.creator_toolkit_dialog import CreatorToolkitDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.23.0"
+APP_VERSION = "0.24.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
@@ -83,6 +84,7 @@ class MainWindow(QMainWindow):
         self._action(tools_menu, "Asset Library & Collections…", self.show_asset_library)
         self._action(tools_menu, "Mod Packaging Studio…", self.show_mod_packaging)
         self._action(tools_menu, "Community Mod Hub…", self.show_mod_catalog)
+        self._action(tools_menu, "Creator & Modding Toolkit…", self.show_creator_toolkit)
 
         help_menu = self.menuBar().addMenu("&Help")
         self._action(help_menu, "Keyboard shortcuts", self.show_shortcuts)
@@ -120,6 +122,7 @@ class MainWindow(QMainWindow):
             ("▦  Asset Library", self.show_asset_library),
             ("▣  Package Mod", self.show_mod_packaging),
             ("▤  Mod Hub", self.show_mod_catalog),
+            ("⚙  Creator Toolkit", self.show_creator_toolkit),
         ):
             action = QAction(label, self)
             action.triggered.connect(callback)
@@ -1080,6 +1083,9 @@ class MainWindow(QMainWindow):
 
     def show_mod_catalog(self):
         ModCatalogDialog(self).exec()
+
+    def show_creator_toolkit(self):
+        CreatorToolkitDialog(workspace=self.game_directory, parent=self).exec()
 
     # ---------- Drag/drop, help ----------
     def dragEnterEvent(self, event):
