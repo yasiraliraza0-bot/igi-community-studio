@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 — Connected Campaign & Mission Workflow
+
+- Added direct open of a selected campaign mission design.
+- Added create/edit workflow for the selected campaign mission.
+- Automatically records the saved mission-map path in the campaign entry.
+- Campaign validation now reports missing linked mission design files.
+- Mission Editor Studio supports programmatic loading of a campaign-linked map and remembers its current save path.
+- No game-specific mission compilation or source-file modification is performed.
+
 ## 0.17.0 — Visual Campaign Editor
 
 - Added campaign-level planning documents containing multiple mission references.
