@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit,
     QFileDialog, QTreeWidget, QTreeWidgetItem, QPlainTextEdit, QMessageBox,
-    QSplitter, QHeaderView, QAbstractItemView
+    QSplitter, QHeaderView, QAbstractItemView, QWidget
 )
 
 from modules.igi2_converter_bridge import find_igi2conv, export_mef, is_environment_model
@@ -84,7 +84,7 @@ class NativeAssetWorkbenchDialog(QDialog):
         buttons.addStretch(1)
         lower_widget = self._log_widget()
         lower.addWidget(lower_widget, 1)
-        lower_host = __import__("PySide6.QtWidgets", fromlist=["QWidget"]).QWidget()
+        lower_host = QWidget()
         lower_host.setLayout(lower)
         split.addWidget(lower_host)
         split.setSizes([430, 260])
@@ -140,7 +140,7 @@ class NativeAssetWorkbenchDialog(QDialog):
             self.table.addTopLevelItem(item)
         suffix = " (limit reached)" if len(self.models) >= self.MAX_MODELS else ""
         self.status.setText(f"Found {len(self.models)} environment model files{suffix} • Source files were not modified")
-        self.log.appendPlainText(f"Scanned: {self.game_root} — {len(self.models)} MEF/MEX files{suffix}")
+        self.log.appendPlainText(f"Scanned: {self.game_root} — {len(self.models)} environment MEF/MEX files{suffix}")
 
     def show_selection(self):
         count = len(self.table.selectedItems())
@@ -159,7 +159,10 @@ class NativeAssetWorkbenchDialog(QDialog):
         if not output_text:
             QMessageBox.warning(self, "Choose export folder", "Choose a separate export folder.")
             return
-        output_root = Path(output_text).expanduser()
+        output_root = Path(output_text).expanduser().resolve()
+        if output_root == self.game_root.resolve() or self.game_root.resolve() in output_root.parents:
+            QMessageBox.warning(self, "Choose a separate folder", "Exports must be outside the installed game folder.")
+            return
         completed = 0
         failures = 0
         for item in selected:
