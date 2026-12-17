@@ -9,6 +9,7 @@ from modules.campaign_manager import (new_campaign, add_mission, add_link, valid
 from ui.mission_editor_studio_dialog import MissionEditorStudioDialog
 from ui.campaign_flow_dialog import CampaignFlowDialog
 from ui.campaign_map_overview_dialog import CampaignMapOverviewDialog
+from ui.campaign_readiness_dialog import CampaignReadinessDialog
 
 class CampaignEditorDialog(QDialog):
     def __init__(self, parent=None, suggested_folder=None):
@@ -72,6 +73,9 @@ class CampaignEditorDialog(QDialog):
         map_overview = QPushButton("Campaign Mission Map Overview…")
         map_overview.clicked.connect(self._show_map_overview)
         root.addWidget(map_overview)
+        readiness = QPushButton("Campaign Readiness Dashboard…")
+        readiness.clicked.connect(self._show_readiness)
+        root.addWidget(readiness)
         branch = QHBoxLayout()
         self.source = QComboBox()
         self.target = QComboBox()
@@ -118,6 +122,14 @@ class CampaignEditorDialog(QDialog):
             QMessageBox.warning(self, "Cannot audit campaign maps", "\\n".join(issues))
             return
         CampaignMapOverviewDialog(self.data, self).exec()
+
+    def _show_readiness(self):
+        self._sync_meta()
+        issues = validate_campaign(self.data)
+        if issues:
+            QMessageBox.warning(self, "Cannot review campaign", "\\n".join(issues))
+            return
+        CampaignReadinessDialog(self.data, self).exec()
 
     def _sync_meta(self):
         self.data["title"] = self.title.text().strip() or "Untitled Campaign"
