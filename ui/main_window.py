@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 
 from modules.qvm_inspector import inspect_file, compare_files
 from modules.analysis_history import AnalysisHistory
+from modules.checksum_manifest import create_manifest, verify_manifest
 from ui.theme import APP_STYLE
 
 
@@ -62,6 +63,8 @@ class MainWindow(QMainWindow):
         self._action(tools_menu, "Analysis history", self.show_history)
         tools_menu.addSeparator()
         self._action(tools_menu, "Copy last SHA-256", self.copy_last_hash)
+        self._action(tools_menu, "Create integrity manifest…", self.create_integrity_manifest)
+        self._action(tools_menu, "Verify integrity manifest…", self.verify_integrity_manifest)
 
         help_menu = self.menuBar().addMenu("&Help")
         self._action(help_menu, "Keyboard shortcuts", self.show_shortcuts)
@@ -89,6 +92,7 @@ class MainWindow(QMainWindow):
             ("⇄  Compare", self.compare_dialog),
             ("◷  History", self.show_history),
             ("↓  Export", self.export_report),
+            ("✓  Integrity", self.create_integrity_manifest),
         ):
             action = QAction(label, self)
             action.triggered.connect(callback)
@@ -254,6 +258,8 @@ class MainWindow(QMainWindow):
             ("04", "File Comparator", "Compare two files and locate early byte differences.", self.compare_dialog),
             ("05", "File Inventory", "Build an exportable CSV list of workspace files.", self.build_inventory),
             ("06", "Research History", "Reopen previous analysis reports at any time.", self.show_history),
+            ("07", "Integrity Manifest", "Create a SHA-256 manifest to verify files later.", self.create_integrity_manifest),
+            ("08", "Verify Manifest", "Check whether files still match a saved manifest.", self.verify_integrity_manifest),
         ]
         for index, (number, name, desc, callback) in enumerate(quick_tools):
             tile = QFrame()
@@ -435,6 +441,7 @@ class MainWindow(QMainWindow):
         pages.addTab(overview, "Overview")
         pages.addTab(hex_view, "Hex Viewer")
         pages.addTab(strings_page, "String Explorer")
+        self._add_string_export_controls(strings_layout, info)
         self.tabs.addTab(pages, (tab_title or info["name"])[:28])
         self.tabs.setCurrentWidget(pages)
         self.refresh_dashboard()
@@ -776,6 +783,99 @@ class MainWindow(QMainWindow):
             return
         QApplication.clipboard().setText(self.last_inspection["sha256"])
         self.statusBar().showMessage("SHA-256 copied to clipboard")
+
+
+    def _add_string_export_controls(self, layout, info):
+        row = QHBoxLayout()
+        export_txt = QPushButton("Export strings as TXT…")
+        export_csv = QPushButton("Export strings as CSV…")
+        export_txt.clicked.connect(lambda: self._export_strings(info, "txt"))
+        export_csv.clicked.connect(lambda: self._export_strings(info, "csv"))
+        row.addWidget(export_txt)
+        row.addWidget(export_csv)
+        row.addStretch(1)
+        layout.addLayout(row)
+
+    def _export_strings(self, info, kind):
+        if not info.get("strings"):
+            QMessageBox.information(self, "No strings", "There are no extracted strings to export.")
+            return
+        if kind == "csv":
+            path, _ = QFileDialog.getSaveFileName(self, "Export extracted strings", f"{info['name']}_strings.csv", "CSV files (*.csv)")
+        else:
+            path, _ = QFileDialog.getSaveFileName(self, "Export extracted strings", f"{info['name']}_strings.txt", "Text files (*.txt)")
+        if not path:
+            return
+        try:
+            if kind == "csv":
+                if not path.lower().endswith(".csv"):
+                    path += ".csv"
+                with open(path, "w", newline="", encoding="utf-8-sig") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=["offset", "text"])
+                    writer.writeheader()
+                    writer.writerows(info["strings"])
+            else:
+                if not path.lower().endswith(".txt"):
+                    path += ".txt"
+                lines = [f"Extracted strings from: {info['path']}", f"SHA-256: {info['sha256']}", ""]
+                lines.extend(f"0x{item['offset']:08X}  {item['text']}" for item in info["strings"])
+                Path(path).write_text("\\n".join(lines), encoding="utf-8")
+            self.statusBar().showMessage(f"Strings exported: {path}")
+        except OSError as exc:
+            QMessageBox.critical(self, "String export failed", str(exc))
+
+    def create_integrity_manifest(self):
+        if not self.game_directory or not self.game_directory.is_dir():
+            QMessageBox.information(self, "Choose a workspace", "Choose a workspace folder first.")
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Save integrity manifest", "igi_integrity_manifest.json", "JSON manifest (*.json)"
+        )
+        if not path:
+            return
+        try:
+            result = create_manifest(self.game_directory, path)
+            QMessageBox.information(
+                self, "Integrity manifest created",
+                f"Manifest saved.\\nFiles recorded: {result['file_count']}\\n"
+                f"Skipped: {result['skipped']}\\n\\n"
+                "The manifest stores relative paths, sizes and SHA-256 hashes. "
+                "It does not modify the source files."
+            )
+            self.statusBar().showMessage(f"Integrity manifest created: {path}")
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self, "Manifest creation failed", str(exc))
+
+    def verify_integrity_manifest(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Choose integrity manifest", "", "JSON manifest (*.json)")
+        if not path:
+            return
+        try:
+            result = verify_manifest(path)
+            page = QWidget()
+            layout = QVBoxLayout(page)
+            heading = QLabel(
+                f"INTEGRITY CHECK  •  {result['matched']} matched  •  "
+                f"{result['changed']} changed  •  {result['missing']} missing"
+            )
+            heading.setObjectName("SectionTitle")
+            layout.addWidget(heading)
+            table = QTableWidget(len(result["results"]), 3)
+            table.setHorizontalHeaderLabels(["Status", "Relative path", "Details"])
+            table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+            table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+            table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+            table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+            for row, item in enumerate(result["results"]):
+                table.setItem(row, 0, QTableWidgetItem(item["status"]))
+                table.setItem(row, 1, QTableWidgetItem(item["path"]))
+                table.setItem(row, 2, QTableWidgetItem(item["details"]))
+            layout.addWidget(table)
+            self.tabs.addTab(page, "Integrity Check")
+            self.tabs.setCurrentWidget(page)
+            self.statusBar().showMessage("Integrity verification completed")
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            QMessageBox.critical(self, "Manifest verification failed", str(exc))
 
     # ---------- Drag/drop, help ----------
     def dragEnterEvent(self, event):
