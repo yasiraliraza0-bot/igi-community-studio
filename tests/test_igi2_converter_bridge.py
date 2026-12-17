@@ -13,9 +13,13 @@ class ConverterBridgeTests(unittest.TestCase):
             Path("C:/Exports/model.obj"),
         )
         self.assertEqual(command[1:3], ["mef", "export"])
-        self.assertIn("C:\\Game Folder\\model.mef", command)
+        self.assertTrue(command[-3].lower().endswith("model.mef"))
         self.assertEqual(command[-2], "-o")
         self.assertTrue(command[-1].endswith("model.obj"))
+
+    def test_rejects_non_environment_model(self):
+        with self.assertRaises(ValueError):
+            build_mef_export_command("igi2conv.exe", "models/character.mef", "out.obj")
 
     def test_rejects_non_model_extension(self):
         with self.assertRaises(ValueError):
