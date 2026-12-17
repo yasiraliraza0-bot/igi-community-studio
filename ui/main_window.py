@@ -1,4 +1,4 @@
-"""Main window for IGI Community Studio 0.8.0 Mod Project Builder."""
+"""Main window for IGI Community Studio 0.9.0 Mission Designer."""
 import csv
 import hashlib
 import json
@@ -19,10 +19,11 @@ from modules.analysis_history import AnalysisHistory
 from modules.checksum_manifest import create_manifest, verify_manifest
 from modules.asset_catalog import scan_assets
 from ui.mod_project_dialog import ModProjectDialog
+from ui.mission_designer_dialog import MissionDesignerDialog
 from ui.theme import APP_STYLE
 
 
-APP_VERSION = "0.8.0"
+APP_VERSION = "0.9.0"
 MAX_SCAN_FILES = 500
 MAX_SCAN_BYTES = 64 * 1024 * 1024
 
@@ -69,6 +70,7 @@ class MainWindow(QMainWindow):
         self._action(tools_menu, "Verify integrity manifest…", self.verify_integrity_manifest)
         self._action(tools_menu, "Asset Browser…", self.show_asset_browser)
         self._action(tools_menu, "Mod Project Builder…", self.show_mod_project_builder)
+        self._action(tools_menu, "Mission & Campaign Designer…", self.show_mission_designer)
 
         help_menu = self.menuBar().addMenu("&Help")
         self._action(help_menu, "Keyboard shortcuts", self.show_shortcuts)
@@ -99,6 +101,7 @@ class MainWindow(QMainWindow):
             ("✓  Integrity", self.create_integrity_manifest),
             ("▧  Asset Browser", self.show_asset_browser),
             ("＋  Mod Project", self.show_mod_project_builder),
+            ("✎  Mission Designer", self.show_mission_designer),
         ):
             action = QAction(label, self)
             action.triggered.connect(callback)
@@ -268,6 +271,7 @@ class MainWindow(QMainWindow):
             ("08", "Verify Manifest", "Check whether files still match a saved manifest.", self.verify_integrity_manifest),
             ("09", "Asset Browser", "Catalog images, textures, audio and 3D model files.", self.show_asset_browser),
             ("10", "Mod Project Builder", "Create, validate and package a clean mod workspace.", self.show_mod_project_builder),
+            ("11", "Mission & Campaign Designer", "Plan mission order, objectives and story beats.", self.show_mission_designer),
         ]
         for index, (number, name, desc, callback) in enumerate(quick_tools):
             tile = QFrame()
@@ -1025,6 +1029,10 @@ class MainWindow(QMainWindow):
     def show_mod_project_builder(self):
         suggested = str(self.game_directory.parent / "IGI-Mod-Projects") if self.game_directory else None
         ModProjectDialog(self, suggested_parent=suggested).exec()
+
+    def show_mission_designer(self):
+        suggested = str(self.game_directory / "designs") if self.game_directory else None
+        MissionDesignerDialog(self, suggested_folder=suggested).exec()
 
     # ---------- Drag/drop, help ----------
     def dragEnterEvent(self, event):
