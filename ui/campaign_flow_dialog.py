@@ -5,7 +5,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, Q
 from PySide6.QtSvg import QSvgGenerator
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QGraphicsView,
-    QGraphicsScene, QGraphicsRectItem, QGraphicsSimpleTextItem, QGraphicsPathItem,
+    QGraphicsScene, QGraphicsItem, QGraphicsRectItem, QGraphicsSimpleTextItem, QGraphicsPathItem,
     QGraphicsPolygonItem, QFileDialog, QMessageBox, QInputDialog
 )
 from modules.campaign_manager import add_mission, add_link
@@ -61,9 +61,9 @@ class CampaignNodeItem(QGraphicsRectItem):
         self.setBrush(QBrush(QColor("#202d39")))
         self.setZValue(5)
         self.setFlags(
-            QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable
-            | QGraphicsRectItem.GraphicsItemFlag.ItemIsSelectable
-            | QGraphicsRectItem.GraphicsItemFlag.ItemSendsGeometryChanges
+            QGraphicsItem.GraphicsItemFlag.ItemIsMovable
+            | QGraphicsItem.GraphicsItemFlag.ItemIsSelectable
+            | QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges
         )
         self.setPos(position)
         title = QGraphicsSimpleTextItem(mission.get("name", "Untitled Mission"), self)
@@ -84,7 +84,7 @@ class CampaignNodeItem(QGraphicsRectItem):
 
     def itemChange(self, change, value):
         result = super().itemChange(change, value)
-        if change == QGraphicsRectItem.GraphicsItemChange.ItemPositionHasChanged:
+        if change == QGraphicsItem.GraphicsItemChange.ItemPositionHasChanged:
             self.dialog._node_moved(self.mission_id, self.pos())
         return result
 
