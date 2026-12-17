@@ -68,6 +68,8 @@ class MissionEditorStudioDialog(QDialog):
         row.addWidget(add_btn); row.addWidget(remove_btn); left_layout.addLayout(row)
         save_zone = QPushButton("Apply zone details"); save_zone.clicked.connect(self._apply_zone)
         left_layout.addWidget(save_zone)
+        self.edge_items = []
+        self.zone_items = {}
         self.scene = QGraphicsScene(0, 0, 1800, 1200)
         self.scene.setBackgroundBrush(QBrush(QColor("#0c141e")))
         self.view = QGraphicsView(self.scene)
@@ -100,20 +102,27 @@ class MissionEditorStudioDialog(QDialog):
     def _zone_moved(self, zone_id, x, y):
         for z in self.data["zones"]:
             if z["id"] == zone_id: z["x"], z["y"] = x, y
+        from PySide6.QtCore import QLineF
+        for edge, line_item in self.edge_items:
+            a = self.zone_items.get(edge["from"]); b = self.zone_items.get(edge["to"])
+            if a and b:
+                line_item.setLine(QLineF(a.pos().x()+85, a.pos().y()+35, b.pos().x()+85, b.pos().y()+35))
     def _refresh(self, select_id=None):
         self.scene.clear(); self.zone_list.clear(); self.from_zone.clear(); self.to_zone.clear(); self.connections.clear()
+        self.edge_items = []; self.zone_items = {}
         self.title.setText(self.data.get("title", ""))
         by_id = {z["id"]:z for z in self.data["zones"]}
         for z in self.data["zones"]:
-            item = ZoneItem(z, self._zone_moved); self.scene.addItem(item)
+            item = ZoneItem(z, self._zone_moved); self.scene.addItem(item); self.zone_items[z["id"]] = item
             row = QListWidgetItem(f'{z["name"]}  ·  {z["type"]}'); row.setData(Qt.ItemDataRole.UserRole,z["id"]); self.zone_list.addItem(row)
             self.from_zone.addItem(z["name"], z["id"]); self.to_zone.addItem(z["name"], z["id"])
         for edge in self.data["connections"]:
             a, b = by_id.get(edge["from"]), by_id.get(edge["to"])
             if a and b:
                 from PySide6.QtCore import QPointF
-                line = self.scene.addLine(a["x"]+85,a["y"]+35,b["x"]+85,b["y"]+35,QPen(QColor("#5d9dcc"),2))
-                line.setZValue(-1)
+                from PySide6.QtCore import QLineF
+                line = self.scene.addLine(QLineF(a["x"]+85,a["y"]+35,b["x"]+85,b["y"]+35),QPen(QColor("#5d9dcc"),2))
+                line.setZValue(-1); self.edge_items.append((edge, line))
             label = edge.get("label") or "connection"
             self.connections.addItem(f'{by_id.get(edge["from"],{}).get("name",edge["from"])}  →  {by_id.get(edge["to"],{}).get("name",edge["to"])}  ·  {label}')
         if select_id:
