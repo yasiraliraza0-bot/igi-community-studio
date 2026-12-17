@@ -1,3 +1,16 @@
+## 0.24.0 — Creator & Modding Toolkit
+
+- Added workspace scanner and SHA-256 file inventory.
+- Added two-asset size, extension and hash comparison.
+- Added preview-first batch filename rename with collision detection.
+- Added workspace ZIP snapshots with manifest hashes and integrity verification.
+- Added restore to a new or empty folder only.
+- Added mission asset dependency analysis with missing and shared references.
+- Added release readiness checklist and Markdown export.
+- Added local project journal.
+- Added workspace portfolio report with file type totals and largest files.
+- Added tests for scanning, comparison, rename, snapshot/restore, dependencies, checklist and journal.
+
 ## 0.23.0 — Campaign Readiness Dashboard
 
 - Added campaign-wide map health and objective progress calculations.
