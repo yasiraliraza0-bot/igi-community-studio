@@ -1,4 +1,4 @@
-## 0.9.0 — Mission & Campaign Designer
+## 0.10.0 — Mission Asset Workspace\n\n- Added a workspace that links saved campaign designs to local asset folders.\n- Added per-mission references for catalogued models, textures, images and audio.\n- Added JSON save/load and Markdown asset-plan export.\n- Validates relative paths and rejects assignments outside the chosen asset root.\n- Source assets remain read-only and are never copied or modified.\n- Added automated tests for assignment, persistence, export and path safety.\n\n## 0.9.0 — Mission & Campaign Designer
 
 - Added a planning interface for fictional mission and campaign concepts.
 - Supports campaign order, mission objectives, setting summaries and narrative beats.
