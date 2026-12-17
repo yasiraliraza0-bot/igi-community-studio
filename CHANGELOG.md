@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.21.0 — Campaign Mission Map Overview
+
+- Added a read-only campaign-wide report for linked mission design maps.
+- Added Ready, Missing, Invalid and Not linked map states.
+- Added zone, objective and connection counts for valid linked maps.
+- Added per-mission file path and validation details.
+- Added CSV export for campaign map audits.
+- Integrated the overview into Visual Campaign Editor.
+- The report reads planning JSON only and does not modify linked maps or game files.
+
 ## 0.20.0 — Interactive Campaign Graph
 
 - Replaced the read-only graph with draggable, selectable mission cards.
