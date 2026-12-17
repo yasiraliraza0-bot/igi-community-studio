@@ -1,6 +1,6 @@
 """Olive-charcoal tactical desktop UI styling for IGI Community Studio."""
 APP_STYLE = """
-* { font-family: "Tahoma"; font-size: 9pt; }
+* { font-size: 9pt; }
 QWidget { background: #1e221b; color: #d7ddce; }
 QMainWindow { background: #1a1e18; }
 QMenuBar, QMenu { background: #282e24; color: #d7ddce; border: 1px solid #4c5844; }
